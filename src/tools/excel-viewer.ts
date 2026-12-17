@@ -5,7 +5,7 @@ import { parseCsv } from './json-csv';
 import { createTableViewer } from './csv-viewer';
 import { t, formatNumber } from '../i18n';
 
-interface SheetData {
+export interface SheetData {
   name: string;
   rows: string[][];
 }
@@ -34,7 +34,7 @@ function resolveZipPath(base: string, target: string): string {
   return parts.join('/');
 }
 
-async function parseXlsx(buffer: ArrayBuffer): Promise<SheetData[]> {
+export async function parseXlsx(buffer: ArrayBuffer): Promise<SheetData[]> {
   const entries = await readZipEntries(buffer);
   const wbBytes = entries.get('xl/workbook.xml');
   if (!wbBytes) throw new Error(t('t.xlsx.badFile'));

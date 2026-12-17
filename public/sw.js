@@ -3,7 +3,7 @@ const CACHE = 'pocketkit-v2';
 
 self.addEventListener('install', (event) => {
   self.skipWaiting();
-  event.waitUntil(caches.open(CACHE).then((c) => c.addAll(['./', './manifest.webmanifest', './logo.png'])));
+  event.waitUntil(caches.open(CACHE).then((c) => c.addAll(['./', './manifest.webmanifest', './logo.png', './support/upi-qr.png'])));
 });
 
 self.addEventListener('activate', (event) => {

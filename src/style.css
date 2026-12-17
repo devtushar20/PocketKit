@@ -843,6 +843,41 @@ h1, h2, .trow-name, .resume-name { font-weight: 900; }
 .fav-card img { display: block; border: 1px solid var(--hdr-border); border-radius: 6px; background: repeating-conic-gradient(#e5e5e5 0% 25%, #fff 0% 50%) 50% / 12px 12px; }
 .fav-card span { font-size: 0.78rem; font-weight: 800; color: var(--muted); }
 
+/* ---------- Interactive PDF Preview Stages & Thumbnails ---------- */
+.pdf-thumb-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(145px, 1fr)); gap: 12px; margin-top: 12px; }
+.pdf-thumb {
+  position: relative; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 8px;
+  border: 2px solid var(--line); border-radius: 14px; background: var(--card); color: var(--ink);
+  cursor: pointer; text-align: center; transition: transform .12s, border-color .12s, opacity .12s;
+}
+.pdf-thumb-canvas { position: relative; width: 100%; border-radius: 8px; overflow: hidden; border: 1px solid var(--hdr-border); background: #fff; }
+.pdf-thumb-canvas canvas { display: block; width: 100%; height: auto; }
+.pdf-thumb-num { font-size: 0.8rem; font-weight: 800; color: var(--muted); }
+.pdf-del-badge, .pdf-sel-badge {
+  display: none; position: absolute; top: 6px; inset-inline-end: 6px; padding: 2px 7px; border-radius: 999px;
+  font-size: 0.72rem; font-weight: 900; border: 1.5px solid var(--line);
+}
+.pdf-thumb.is-deleted { border-color: var(--bad); background: var(--tint-rose); }
+.pdf-thumb.is-deleted .pdf-thumb-canvas canvas { opacity: 0.45; }
+.pdf-thumb.is-deleted .pdf-del-badge { display: inline-block; background: var(--bad); color: #fff; }
+.pdf-thumb.is-selected { border-color: var(--good); }
+.pdf-thumb.is-selected .pdf-sel-badge { display: inline-block; background: var(--good); color: #fff; }
+.pdf-thumb.is-draggable { cursor: grab; }
+.pdf-thumb.is-dragging { opacity: 0.45; }
+.pdf-thumb.is-over { outline: 3px solid var(--focus); outline-offset: 2px; }
+.pdf-thumb-bar { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 4px; }
+.pdf-stage {
+  position: relative; margin-top: 12px; display: inline-block; max-width: 100%;
+  border: 2px solid var(--line); border-radius: 14px; overflow: hidden; background: #fff; box-shadow: var(--shadow);
+}
+.pdf-stage-canvas { display: block; max-width: 100%; height: auto; }
+.pdf-overlay-canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; }
+.sig-pad {
+  width: 100%; max-width: 440px; height: auto; border: 2px dashed var(--line); border-radius: 12px;
+  background: #ffffff; touch-action: none; cursor: crosshair; display: block;
+}
+.sig-preview-img { max-width: 280px; height: 76px; object-fit: contain; background: #fff; border: 1px solid var(--hdr-border); border-radius: 10px; padding: 4px; margin-top: 8px; display: block; }
+
 /* ---------- Tablet & Desktop layout ---------- */
 @media (min-width: 640px) {
   .screen { padding: 26px 28px 118px; }
@@ -1003,9 +1038,37 @@ h1, h2, .trow-name, .resume-name { font-weight: 900; }
 
 /* ---------- Support page & Sponsors ---------- */
 .support-grid { display: grid; grid-template-columns: 3fr 2fr; gap: 16px; align-items: stretch; margin-bottom: 22px; }
-.support-hero { display: flex; flex-direction: column; }
+.support-hero { display: flex; flex-direction: column; gap: 6px; }
 .support-hero h2 { font-size: 1.5rem; }
-.support-actions { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-top: auto; }
+.support-hero-art {
+  margin: auto 0;
+  padding: 14px 20px;
+  border: 2px solid var(--line);
+  border-radius: 18px;
+  background: var(--tint-mint);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.support-hero-art svg { width: 100%; max-width: 240px; height: auto; display: block; overflow: visible; }
+.support-hero-art path,
+.support-hero-art ellipse,
+.support-hero-art rect,
+.support-hero-art circle { stroke: #202020; stroke-width: 2.8; stroke-linejoin: round; stroke-linecap: round; fill: none; }
+.support-hero-art .bowl,
+.support-hero-art .jar-body,
+.support-hero-art .jar-label { fill: #fffefa; }
+.support-hero-art .tea,
+.support-hero-art .jar-tea { fill: var(--matcha); }
+.support-hero-art .jar-lid { fill: var(--tint-sand); }
+.support-hero-art .jar-coin { fill: #ffe39a; }
+.support-hero-art .foam { stroke: #e2f2d4; stroke-width: 2; }
+.support-hero-art .heart { fill: #efa9c2; stroke-width: 2.2; }
+.support-hero-art .spark { stroke: #202020; stroke-width: 2.2; }
+.support-hero-art .steam path { stroke: #202020; stroke-width: 2.5; opacity: .9; animation: steam 2.6s ease-in-out infinite backwards; }
+.support-hero-art .steam path:nth-child(2) { animation-delay: .55s; }
+.support-hero-art .steam path:nth-child(3) { animation-delay: 1.1s; }
+.support-actions { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-top: 8px; }
 .upi-card { display: flex; flex-direction: column; gap: 10px; }
 .upi-wrap { display: flex; justify-content: center; }
 .upi-qr { width: 156px; height: 156px; object-fit: contain; border: 2px solid var(--line); border-radius: 14px; background: #fffefa; padding: 6px; }
@@ -1017,6 +1080,15 @@ h1, h2, .trow-name, .resume-name { font-weight: 900; }
 .upi-id {
   flex: 1 1 140px; padding: 6px 10px; border: 2px solid var(--line); border-radius: 10px; background: var(--bg);
   font: 700 0.86rem/1.3 ui-monospace, Menlo, Consolas, monospace; overflow-wrap: anywhere;
+}
+.upi-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.upi-scanner-modal { width: min(420px, 94vw); }
+.upi-scanner-body {
+  padding: 18px; display: flex; flex-direction: column; align-items: center; gap: 12px;
+}
+.upi-qr-large {
+  width: min(280px, 72vw); height: auto; border: 2.5px solid var(--line);
+  border-radius: 18px; background: #fffefa; padding: 10px;
 }
 
 .sponsors { padding: 24px; border: 2.5px solid var(--line); border-radius: 22px; background: var(--card); box-shadow: var(--shadow); }

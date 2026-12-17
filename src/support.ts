@@ -2,9 +2,9 @@ import { brandLogo, h, copyText } from './ui';
 import { t, tCategory } from './i18n';
 
 export const GITHUB_SPONSORS_URL = '<GITHUB_SPONSORS_URL>';
-export const UPI_ID = '<UPI_ID>';
+export const UPI_ID = 'tushar20jaiswar@oksbi';
 export const CONTACT_EMAIL = '<CONTACT_EMAIL>';
-export const REPO_URL = '<REPO_URL>';
+export const REPO_URL = 'https://github.com/devtushar20/PocketKit';
 
 export function isConfiguredValue(v: string): boolean {
   const s = v.trim();
@@ -184,10 +184,47 @@ export function buildFooter(appName = 'Pocketkit'): HTMLElement {
   );
 }
 
-export function renderSupportPage(pageWrap: HTMLElement, appName: string): void {
+const MATCHA_JAR_SVG = `<svg viewBox="0 0 180 112" aria-hidden="true" focusable="false">
+  <!-- Steaming Matcha Cup -->
+  <g transform="translate(8,14)">
+    <g class="steam">
+      <path d="M27 20c-3-4 3-7 0-12"/>
+      <path d="M36 18c-3-4 3-7 0-12"/>
+      <path d="M45 20c-3-4 3-7 0-12"/>
+    </g>
+    <path class="saucer" d="M8 74h56"/>
+    <path class="handle" d="M58 38h5a7 7 0 0 1 0 14h-6"/>
+    <path class="bowl" d="M12 32h48v10c0 15-10 26-24 26S12 57 12 42z"/>
+    <ellipse class="tea" cx="36" cy="32" rx="24" ry="5.5"/>
+    <path class="foam" d="M25 32.5q5 2.5 10 0"/>
+    <path class="heart" d="M36 58c-6.5-4-9-7-9-10.2a4.6 4.6 0 0 1 9-1.7 4.6 4.6 0 0 1 9 1.7c0 3.2-2.5 6.2-9 10.2z"/>
+  </g>
+  <!-- Sparkles -->
+  <path class="spark" d="M88 30v8M84 34h8"/>
+  <path class="spark" d="M160 22v6M157 25h6"/>
+  <!-- Tip Jar filled with Matcha Coins & Hearts -->
+  <g transform="translate(94,10)">
+    <rect class="jar-lid" x="14" y="10" width="46" height="10" rx="4"/>
+    <rect class="jar-body" x="10" y="20" width="54" height="62" rx="14"/>
+    <path class="jar-tea" d="M13 54h48v14c0 6-5 11-11 11H24c-6 0-11-5-11-11z"/>
+    <circle class="jar-coin" cx="27" cy="48" r="6"/>
+    <circle class="jar-coin" cx="44" cy="45" r="6.5"/>
+    <path class="heart" d="M37 71c-5.5-3.4-7.5-6-7.5-8.5a3.8 3.8 0 0 1 7.5-1.4 3.8 3.8 0 0 1 7.5 1.4c0 2.5-2 5.1-7.5 8.5z"/>
+    <rect class="jar-label" x="20" y="28" width="34" height="12" rx="4"/>
+  </g>
+</svg>`;
+
+function matchaHeroScene(): HTMLElement {
+  const wrap = h('div', { class: 'support-hero-art hoverable', 'aria-hidden': 'true' });
+  wrap.innerHTML = MATCHA_JAR_SVG;
+  return wrap;
+}
+
+export function renderSupportPage(pageWrap: HTMLElement, appName: string, openUpiScanner = false): void {
   document.title = `${t('support.pageTitle', { app: appName })}`;
 
   const upiStatus = h('div', { class: 'status', role: 'status' });
+  const upiPayHref = `upi://pay?pa=${encodeURIComponent(UPI_ID)}&pn=${encodeURIComponent(appName)}&cu=INR`;
   const qrFallback = h('div', { class: 'upi-missing', hidden: true }, t('support.upiMissing'));
   const qrImg = h('img', {
     class: 'upi-qr',
@@ -199,12 +236,98 @@ export function renderSupportPage(pageWrap: HTMLElement, appName: string): void 
     qrFallback.hidden = false;
   });
 
+  // Enlarged UPI Scanner modal so any mobile UPI app scans cleanly from desktop or mobile
+  const modalStatus = h('div', { class: 'status', role: 'status' });
+  const scannerBackdrop = h('div', { class: 'search-backdrop upi-scanner-backdrop', hidden: true });
+  const scannerModal = h(
+    'div',
+    {
+      class: 'search-modal upi-scanner-modal',
+      role: 'dialog',
+      'aria-modal': 'true',
+      'aria-label': t('support.upiScanner'),
+      hidden: true,
+    },
+    h(
+      'div',
+      { class: 'search-head' },
+      h('strong', { class: 'lang-modal-title' }, t('support.upiScanner')),
+      h('span', { class: 'spacer' }),
+      h(
+        'button',
+        { class: 'search-esc', type: 'button', onClick: closeScanner },
+        t('lang.esc'),
+      ),
+    ),
+    h(
+      'div',
+      { class: 'upi-scanner-body' },
+      h('img', {
+        class: 'upi-qr-large',
+        src: './support/upi-qr.png',
+        alt: t('support.upiQrAlt'),
+      }),
+      h('p', { class: 'muted', style: 'text-align:center' }, t('support.upiScannerHint')),
+      h(
+        'div',
+        { class: 'upi-row' },
+        h('code', { class: 'upi-id' }, UPI_ID),
+        h('button', { class: 'btn small', type: 'button', onClick: () => void copyText(UPI_ID, modalStatus) }, t('support.copyUpi')),
+      ),
+      h(
+        'div',
+        { class: 'row', style: 'justify-content:center;width:100%' },
+        h('a', { class: 'btn primary', href: upiPayHref }, t('support.openUpiApp')),
+      ),
+      modalStatus,
+    ),
+  );
+
+  function openScanner() {
+    scannerBackdrop.hidden = false;
+    scannerModal.hidden = false;
+  }
+  function closeScanner() {
+    scannerBackdrop.hidden = true;
+    scannerModal.hidden = true;
+  }
+  scannerBackdrop.addEventListener('click', closeScanner);
+  scannerModal.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') {
+      e.preventDefault();
+      closeScanner();
+    }
+  });
+  qrImg.addEventListener('click', openScanner);
+  qrImg.style.cursor = 'zoom-in';
+  qrImg.title = t('support.upiScanner');
+
   const activeSponsors = SPONSORS.slice(0, 3);
   const openCount = Math.max(0, 3 - activeSponsors.length);
   const slots = [
     ...activeSponsors.map(sponsorSlotCard),
     ...Array.from({ length: openCount }, () => openSponsorSlot()),
   ];
+
+  const upiCard = h(
+    'section',
+    { class: 'card upi-card', id: 'upi' },
+    h('div', { class: 'eyebrow' }, t('support.upiKicker')),
+    h('div', { class: 'upi-wrap' }, qrImg, qrFallback),
+    h(
+      'div',
+      { class: 'upi-row' },
+      h('code', { class: 'upi-id' }, UPI_ID),
+      h('button', { class: 'btn small', type: 'button', onClick: () => void copyText(UPI_ID, upiStatus) }, t('support.copyUpi')),
+    ),
+    h(
+      'div',
+      { class: 'upi-actions' },
+      h('button', { class: 'btn primary small', type: 'button', onClick: openScanner }, t('support.upiScanner')),
+      h('a', { class: 'btn small secondary', href: upiPayHref }, t('support.openUpiApp')),
+    ),
+    upiStatus,
+  );
 
   pageWrap.append(
     h('div', { class: 'page-head' }, h('h1', {}, t('support.pageTitle', { app: appName })), h('p', { class: 'muted' }, t('support.pageSub'))),
@@ -213,10 +336,11 @@ export function renderSupportPage(pageWrap: HTMLElement, appName: string): void 
       { class: 'support-grid' },
       h(
         'section',
-        { class: 'card support-hero' },
+        { class: 'card support-hero hoverable' },
         h('div', { class: 'eyebrow' }, t('support.projectKicker')),
         h('h2', {}, t('support.buyMatcha')),
         h('p', { class: 'desc' }, t('support.heroDesc')),
+        matchaHeroScene(),
         h(
           'div',
           { class: 'support-actions' },
@@ -225,20 +349,10 @@ export function renderSupportPage(pageWrap: HTMLElement, appName: string): void 
           h('a', { class: 'btn secondary', href: REPO_URL, target: '_blank', rel: 'noopener noreferrer' }, t('support.repoBtn')),
         ),
       ),
-      h(
-        'section',
-        { class: 'card upi-card', id: 'upi' },
-        h('div', { class: 'eyebrow' }, t('support.upiKicker')),
-        h('div', { class: 'upi-wrap' }, qrImg, qrFallback),
-        h(
-          'div',
-          { class: 'upi-row' },
-          h('code', { class: 'upi-id' }, UPI_ID),
-          h('button', { class: 'btn small', type: 'button', onClick: () => void copyText(UPI_ID, upiStatus) }, t('support.copyUpi')),
-        ),
-        upiStatus,
-      ),
+      upiCard,
     ),
+    scannerBackdrop,
+    scannerModal,
     h(
       'section',
       { class: 'sponsors' },
@@ -276,4 +390,5 @@ export function renderSupportPage(pageWrap: HTMLElement, appName: string): void 
       ),
     ),
   );
+  if (openUpiScanner) openScanner();
 }

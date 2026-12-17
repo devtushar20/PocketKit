@@ -401,7 +401,8 @@ function renderHome() {
               isValidHttpUrl(GITHUB_SPONSORS_URL)
                 ? h('a', { class: 'btn', href: GITHUB_SPONSORS_URL, target: '_blank', rel: 'noopener noreferrer' }, t('support.sponsorGithub'))
                 : null,
-              h('a', { class: 'btn secondary', href: '#/support' }, t('support.payUpi')),
+              h('a', { class: 'btn secondary', href: '#/support/upi' }, t('support.payUpi')),
+              h('a', { class: 'btn ghost', href: '#/support/upi' }, t('support.upiScanner')),
             ),
           ),
         ),
@@ -1168,18 +1169,38 @@ function buildLangModal() {
 function suggestToolsForFiles(files: File[]): Tool[] {
   const isPdf = files.some((f) => f.type === 'application/pdf' || f.name.toLowerCase().endsWith('.pdf'));
   const isImg = files.some((f) => f.type.startsWith('image/') || /\.(png|jpe?g|webp|gif|bmp|avif|svg)$/i.test(f.name));
+  const isVideo = files.some((f) => f.type.startsWith('video/') || /\.(mp4|webm|mov|mkv|ogv)$/i.test(f.name));
   const isAudio = files.some((f) => f.type.startsWith('audio/') || /\.(mp3|wav|ogg|m4a|flac|webm)$/i.test(f.name));
   const isXlsx = files.some((f) => /\.(xlsx|xlsm)$/i.test(f.name));
   const isCsv = files.some((f) => /\.(csv|tsv)$/i.test(f.name));
   const isSql = files.some((f) => /\.sql$/i.test(f.name));
+  const isCert = files.some((f) => /\.(pem|crt|cer)$/i.test(f.name));
 
   const ids: string[] = [];
-  if (isXlsx) ids.push('excel-viewer');
-  if (isCsv) ids.push('csv-viewer', 'excel-viewer');
-  if (isSql) ids.push('sql-formatter');
+  if (isXlsx) ids.push('excel-viewer', 'excel-to-csv');
+  if (isCsv) ids.push('csv-viewer', 'excel-viewer', 'csv-to-excel', 'data-deduplicator');
+  if (isSql) ids.push('sql-formatter', 'sql-to-csv');
+  if (isCert) ids.push('cert-decoder');
   if (isPdf) {
     if (files.length > 1) ids.push('pdf-merge');
-    ids.push('pdf-optimize', 'pdf-split', 'pdf-rotate', 'pdf-watermark', 'pdf-page-numbers', 'pdf-merge');
+    ids.push(
+      'pdf-optimize',
+      'pdf-split',
+      'pdf-protect',
+      'pdf-unlock',
+      'pdf-delete-pages',
+      'pdf-reorder',
+      'pdf-crop',
+      'pdf-to-jpg',
+      'pdf-to-text',
+      'pdf-sign',
+      'pdf-annotate',
+      'pdf-redact',
+      'pdf-rotate',
+      'pdf-watermark',
+      'pdf-page-numbers',
+      'pdf-merge',
+    );
   }
   if (isImg) {
     ids.push(
@@ -1187,6 +1208,12 @@ function suggestToolsForFiles(files: File[]): Tool[] {
       'image-convert',
       'image-resize',
       'image-crop',
+      'image-filters',
+      'image-watermark',
+      'background-remover',
+      'image-color-picker',
+      'image-to-base64',
+      'gif-maker',
       'image-rotate',
       'favicon-generator',
       'metadata-remover',
@@ -1195,7 +1222,8 @@ function suggestToolsForFiles(files: File[]): Tool[] {
       'image-caption',
     );
   }
-  if (isAudio) ids.push('speech-to-text');
+  if (isVideo) ids.push('video-to-gif', 'video-compressor', 'speech-to-text', 'audio-converter');
+  if (isAudio) ids.push('audio-converter', 'speech-to-text');
   if (ids.length === 0) {
     ids.push(
       'csv-viewer',
@@ -1581,7 +1609,7 @@ function route(keepScroll = false) {
     renderTerms();
   } else if (page === 'support') {
     setActiveNavItem('support');
-    renderSupportPage(pageWrap, APP_NAME);
+    renderSupportPage(pageWrap, APP_NAME, arg === 'upi');
   } else {
     setActiveNavItem('home');
     renderHome();
