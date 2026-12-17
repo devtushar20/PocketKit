@@ -13,6 +13,7 @@
   "dependencies": {
     "@huggingface/transformers": "^3.0.0",
     "@pdfsmaller/pdf-encrypt-lite": "^1.2.0",
+    "@vercel/speed-insights": "^2.1.1",
     "pdf-lib": "^1.17.1",
     "pdfjs-dist": "^4.10.38"
   },

@@ -1,7 +1,8 @@
 import './style.css';
+import { injectSpeedInsights } from '@vercel/speed-insights';
 import { tools, getTool } from './registry';
 import type { Tool, Category } from './types';
-import { brandLogo, clear, formatBytes, h, setPendingFiles } from './ui';
+import { clear, formatBytes, h, setPendingFiles } from './ui';
 import { initPrivacyMeter, type Meter } from './privacy';
 import { icon, toolIcon } from './icons';
 import {
@@ -66,6 +67,7 @@ let downloadNudgeShown = false;
 let activeCategory: DisplayCategory | 'All' = 'All';
 let cleanup: (() => void) | void;
 let meter: Meter = { calls: 0, bytes: 0 };
+let speedInsights: ReturnType<typeof injectSpeedInsights> = null;
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 let installEvent: any = null;
 
@@ -75,13 +77,13 @@ const CATEGORY_ORDER: DisplayCategory[] = ['PDF', 'Images & Media', 'Developer',
 const AI_TOOLS = new Set(['image-caption', 'speech-to-text', 'summarizer']);
 const CURATED_QUICK_NAMES = [
   'Merge PDF',
-  'Image Compressor',
+  'Password Generator',
   'JSON Studio',
   'QR Code Generator',
-  'Password Generator',
+  'Image Resizer',
+  'Split PDF',
+  'JSON ↔ CSV',
   'Word Counter',
-  'Image Converter',
-  'Compress PDF',
 ];
 const POPULAR_TOOL_IDS = [
   'pdf-merge',
@@ -94,10 +96,10 @@ const POPULAR_TOOL_IDS = [
   'word-counter',
 ];
 const SIDEBAR_CATEGORIES: { cat: DisplayCategory; slug: string; color: string }[] = [
-  { cat: 'Images & Media', slug: 'images-media', color: '#3b82f6' },
   { cat: 'PDF', slug: 'pdf', color: '#ef4444' },
-  { cat: 'Data', slug: 'data', color: '#22c55e' },
+  { cat: 'Images & Media', slug: 'images-media', color: '#3b82f6' },
   { cat: 'Developer', slug: 'developer', color: '#8b5cf6' },
+  { cat: 'Data', slug: 'data', color: '#22c55e' },
   { cat: 'Text', slug: 'text', color: '#eab308' },
   { cat: 'Business', slug: 'business', color: '#ec4899' },
   { cat: 'Security', slug: 'security', color: '#06b6d4' },
@@ -117,13 +119,13 @@ function displayCategory(cat: Category): DisplayCategory {
 }
 
 const TINT: Record<DisplayCategory, string> = {
-  PDF: 'tint-rose',
-  'Images & Media': 'tint-mint',
-  Developer: 'tint-sky',
-  Data: 'tint-sand',
-  Text: 'tint-sand',
-  Business: 'tint-rose',
-  Security: 'tint-sky',
+  PDF: 'tint-red',
+  'Images & Media': 'tint-blue',
+  Developer: 'tint-purple',
+  Data: 'tint-green',
+  Text: 'tint-amber',
+  Business: 'tint-pink',
+  Security: 'tint-teal',
 };
 
 const app = h('div', { class: 'app' });
@@ -133,6 +135,10 @@ const screen = h('div', { class: 'screen', id: 'screen' });
 const pageWrap = h('div', { class: 'page' });
 const nav = h('nav', { class: 'sidebar', 'aria-label': 'Main' });
 const navBackdrop = h('div', { class: 'nav-backdrop', hidden: true });
+let mobileNav: HTMLElement | null = null;
+let mobileMoreBackdrop: HTMLElement | null = null;
+let mobileMoreOpen = false;
+let mobileMoreReturnFocus: HTMLElement | null = null;
 let navOpen = false;
 let activeNavKey = 'home';
 
@@ -196,20 +202,16 @@ function curateQuickTools(): Tool[] {
 
   const picked: Tool[] = [];
   const seenIds = new Set<string>();
-  const seenCats = new Set<DisplayCategory>();
 
   const add = (t: Tool) => {
     if (seenIds.has(t.id) || picked.length >= 8) return;
     seenIds.add(t.id);
-    seenCats.add(displayCategory(t.category));
     picked.push(t);
   };
 
   savedList.forEach(add);
   recentList.forEach(add);
-  curatedList.filter((t) => !seenCats.has(displayCategory(t.category))).forEach(add);
   curatedList.forEach(add);
-  tools.filter((t) => !seenCats.has(displayCategory(t.category))).forEach(add);
   tools.forEach(add);
 
   return picked;
@@ -272,8 +274,8 @@ function toolCard(tool: Tool, rerender: () => void): HTMLElement {
     h(
       'div',
       { class: 'tcard-foot' },
+      h('span', { class: 'tcard-dot', 'aria-hidden': 'true', style: `background:${SIDEBAR_CATEGORIES.find((c) => c.cat === dc)?.color ?? 'var(--ink)'}` }),
       h('span', { class: 'tcard-cat' }, tCategory(dc)),
-      h('span', { class: 'tcard-open', 'aria-hidden': 'true' }, t('tool.open')),
     ),
     h(
       'button',
@@ -327,8 +329,48 @@ function renderHome() {
   const last = recent.map((id) => getTool(id)).find((t): t is Tool => !!t);
   const resumeTool = last ?? tools[0];
   const resumeLoc = tTool(resumeTool);
+  const featuredTool = getTool('image-compress');
+  const featuredLoc = featuredTool ? tTool(featuredTool) : null;
 
   const mainArea = h('div', {});
+  const privacyCard = h(
+    'div',
+    { class: `privacy-card${meter.calls > 0 ? ' warn' : ''}` },
+    h('div', { class: 'privacy-kicker' }, h('span', { class: 'dot' }), t('privacy.kicker')),
+    h('div', { class: 'privacy-stat meter-text' }, meterText()),
+    h('p', { class: 'privacy-note' }, t('privacy.cardNote')),
+    h(
+      'ul',
+      { class: 'privacy-checks' },
+      h('li', {}, icon('check'), t('privacy.mobileOffline')),
+      h('li', {}, icon('check'), t('privacy.noTracking')),
+    ),
+    h('span', { class: 'privacy-mobile-note' }, t('privacy.mobileOffline')),
+    h('a', { class: 'privacy-link', href: '#/privacy', 'aria-label': t('privacy.cardLink') }, h('span', { class: 'privacy-link-label' }, t('privacy.cardLink')), icon('chevron')),
+  );
+  const homeSearch = h(
+    'button',
+    {
+      class: 'home-search',
+      type: 'button',
+      'aria-label': t('header.search'),
+      onClick: () => openSearchModal(homeSearch),
+    },
+    icon('search'),
+    h('span', { class: 'home-search-placeholder' }, t('search.placeholder', { n: formatNumber(tools.length) })),
+    h('span', { class: 'home-search-mobile-placeholder' }, `${t('header.search')}…`),
+    h('kbd', {}, 'Ctrl K'),
+  );
+  const shortcutIds = ['image-compress', 'pdf-merge', 'json-studio', 'password-generator'];
+  const homeShortcuts = h(
+    'div',
+    { class: 'home-shortcuts' },
+    h('span', { class: 'home-shortcuts-label' }, t('home.popular')),
+    ...shortcutIds
+      .map((id) => getTool(id))
+      .filter((tool): tool is Tool => !!tool)
+      .map((tool) => h('a', { class: 'home-shortcut', href: `#/tool/${tool.id}` }, tTool(tool).name)),
+  );
   const popularSection = h('section', { class: 'popular-sec', 'aria-labelledby': 'popular-heading' });
   const popularTools = POPULAR_TOOL_IDS.map((id) => getTool(id)).filter((item): item is Tool => !!item);
 
@@ -408,23 +450,28 @@ function renderHome() {
         ),
       );
 
-      mainArea.append(
-        h(
-          'div',
-          { class: 'home-hero' },
-          supportCard,
-          resumeCard,
+      if (featuredTool && featuredLoc) {
+        mainArea.append(
           h(
-            'div',
-            { class: `privacy-card${meter.calls > 0 ? ' warn' : ''}` },
-            h('div', { class: 'privacy-kicker' }, h('span', { class: 'dot' }), t('privacy.kicker')),
-            h('div', { class: 'privacy-stat meter-text' }, meterText()),
-            h('p', { class: 'privacy-note' }, t('privacy.cardNote')),
-            h('a', { class: 'privacy-link', href: '#/privacy' }, t('privacy.cardLink')),
+            'a',
+            { class: 'featured-tool', href: `#/tool/${featuredTool.id}` },
+            h('div', { class: `tcard-tile ${TINT[displayCategory(featuredTool.category)]}`, 'aria-hidden': 'true' }, toolIcon(featuredTool.id)),
+            h(
+              'div',
+              { class: 'featured-copy' },
+              h('div', { class: 'featured-kicker' }, t('home.startLabel')),
+              h('h2', {}, featuredLoc.name),
+              h('p', {}, featuredLoc.description),
+            ),
+            h('span', { class: 'featured-go' }, t('home.openTool'), icon('chevron')),
           ),
-        ),
+        );
+      }
+
+      mainArea.append(
         sectionHead(t('home.quick'), t('home.seeAll'), '#/tools'),
         h('div', { class: 'tgrid home-grid' }, ...quick.map((item) => toolCard(item, paintAll))),
+        h('div', { class: 'home-promos' }, supportCard, resumeCard),
         homeSponsorStrip(),
       );
       return;
@@ -447,15 +494,26 @@ function renderHome() {
 
   pageWrap.append(
     h(
-      'div',
-      { class: 'greet' },
+      'section',
+      { class: 'home-hero', 'aria-label': t('home.title', { app: APP_NAME }) },
       h(
         'div',
-        { class: 'greet-copy' },
-        h('h1', {}, t('welcome.headingBefore'), h('mark', {}, t('welcome.headingMark')), t('welcome.headingAfter')),
-        h('p', { class: 'muted' }, t('welcome.copy')),
+        { class: 'home-hero-main' },
+        h(
+          'div',
+          { class: 'greet' },
+          h(
+            'div',
+            { class: 'greet-copy' },
+            h('h1', {}, t('welcome.headingBefore'), h('mark', {}, t('welcome.headingMark')), t('welcome.headingAfter')),
+            h('p', { class: 'muted' }, t('welcome.copy')),
+            h('p', { class: 'home-mobile-sub' }, `${t('tools.sub', { n: formatNumber(tools.length) })}. ${t('privacy.cardNote')}.`),
+          ),
+        ),
+        homeSearch,
+        homeShortcuts,
       ),
-      h('a', { class: 'avatar', href: '#/privacy', 'aria-label': t('home.privacyAria') }, icon('smile')),
+      privacyCard,
     ),
     chips,
     mainArea,
@@ -809,8 +867,9 @@ let uploadMatches: Tool[] = [];
 let uploadActiveIdx = 0;
 let uploadReturnFocus: HTMLElement | null = null;
 
-const uploadBackdrop = h('div', { class: 'search-backdrop', hidden: true });
+const uploadBackdrop = h('div', { class: 'search-backdrop upload-backdrop', hidden: true });
 const uploadModalHeader = h('div', { class: 'upload-modal-head' });
+const uploadFileBadge = h('span', { class: 'upload-file-badge' });
 const uploadModalList = h('div', { class: 'search-results', role: 'listbox' });
 
 const searchBackdrop = h('div', { class: 'search-backdrop', hidden: true });
@@ -844,11 +903,33 @@ function applyTheme(next: Theme, persist = true) {
     btn.setAttribute('aria-label', tip);
     btn.title = tip;
   }
+  const moreTheme = mobileMoreBackdrop?.querySelector<HTMLElement>('.mobile-theme-value');
+  if (moreTheme) {
+    clear(moreTheme);
+    moreTheme.append(theme === 'dark' ? 'Dark' : 'Light', icon('chevron'));
+  }
 }
 
 function updateChromeStrings() {
   buildNav();
   setActiveNavItem(activeNavKey);
+  if (mobileMoreBackdrop) paintMobileMoreSheet(mobileMoreBackdrop);
+  if (mobileNav) {
+    mobileNav.setAttribute('aria-label', t('nav.main'));
+    const labels: Record<string, string> = {
+      home: t('nav.home'),
+      saved: t('nav.favorites'),
+      upload: t('header.upload'),
+      pipelines: t('nav.pipelines'),
+      more: t('nav.menu'),
+    };
+    mobileNav.querySelectorAll<HTMLElement>('[data-mobile-nav]').forEach((item) => {
+      const key = item.dataset.mobileNav ?? '';
+      item.setAttribute('aria-label', labels[key] ?? '');
+      const label = item.querySelector<HTMLElement>('.mobile-nav-label');
+      if (label) label.textContent = labels[key] ?? '';
+    });
+  }
 
   const menuBtn = topbar.querySelector<HTMLElement>('.menu-btn');
   if (menuBtn) {
@@ -875,8 +956,7 @@ function updateChromeStrings() {
   }
 
   uploadBackdrop.querySelector<HTMLElement>('.search-modal')?.setAttribute('aria-label', t('upload.modalTitle'));
-  const uploadEsc = uploadBackdrop.querySelector<HTMLElement>('.search-esc');
-  if (uploadEsc) uploadEsc.textContent = t('lang.esc');
+  uploadBackdrop.querySelector<HTMLElement>('.upload-close')?.setAttribute('aria-label', t('nav.closeMenu'));
 
   searchModalInput.placeholder = t('search.placeholder', { n: formatNumber(tools.length) });
   searchModalInput.setAttribute('aria-label', t('header.search'));
@@ -927,13 +1007,14 @@ function paintModalResults() {
           onMouseEnter: () => setModalActive(idx, false),
           onClick: () => closeSearchModal(false),
         },
+        h('div', { class: `search-item-tile ${TINT[displayCategory(item.category)]}`, 'aria-hidden': 'true' }, toolIcon(item.id)),
         h(
           'div',
           { class: 'search-item-main' },
           h('div', { class: 'search-item-name' }, loc.name),
           h('div', { class: 'search-item-desc' }, loc.description),
         ),
-        h('span', { class: 'search-item-cat' }, tCategory(displayCategory(item.category))),
+        icon('chevron'),
       ),
     );
   });
@@ -1183,44 +1264,10 @@ function suggestToolsForFiles(files: File[]): Tool[] {
   if (isCert) ids.push('cert-decoder');
   if (isPdf) {
     if (files.length > 1) ids.push('pdf-merge');
-    ids.push(
-      'pdf-optimize',
-      'pdf-split',
-      'pdf-protect',
-      'pdf-unlock',
-      'pdf-delete-pages',
-      'pdf-reorder',
-      'pdf-crop',
-      'pdf-to-jpg',
-      'pdf-to-text',
-      'pdf-sign',
-      'pdf-annotate',
-      'pdf-redact',
-      'pdf-rotate',
-      'pdf-watermark',
-      'pdf-page-numbers',
-      'pdf-merge',
-    );
+    ids.push('pdf-optimize', 'pdf-merge', 'pdf-split', 'pdf-to-jpg');
   }
   if (isImg) {
-    ids.push(
-      'image-compress',
-      'image-convert',
-      'image-resize',
-      'image-crop',
-      'image-filters',
-      'image-watermark',
-      'background-remover',
-      'image-color-picker',
-      'image-to-base64',
-      'gif-maker',
-      'image-rotate',
-      'favicon-generator',
-      'metadata-remover',
-      'images-to-pdf',
-      'image-palette',
-      'image-caption',
-    );
+    ids.push('image-compress', 'image-resize', 'image-convert', 'image-crop');
   }
   if (isVideo) ids.push('video-to-gif', 'video-compressor', 'speech-to-text', 'audio-converter');
   if (isAudio) ids.push('audio-converter', 'speech-to-text');
@@ -1240,7 +1287,8 @@ function suggestToolsForFiles(files: File[]): Tool[] {
   }
   return Array.from(new Set(ids))
     .map((id) => getTool(id))
-    .filter((item): item is Tool => !!item);
+    .filter((item): item is Tool => !!item)
+    .slice(0, 4);
 }
 
 function setUploadActive(idx: number, scroll = true) {
@@ -1261,6 +1309,9 @@ function paintUploadModal() {
     uploadedFiles.length === 1
       ? t('upload.filesSelected', { count: 1, name: uploadedFiles[0].name, size: formatBytes(totalBytes) })
       : t('upload.filesSelected', { count: uploadedFiles.length, size: formatBytes(totalBytes) });
+  uploadFileBadge.textContent = uploadedFiles.length === 1
+    ? uploadedFiles[0].name.split('.').pop()?.toUpperCase() ?? 'FILE'
+    : formatNumber(uploadedFiles.length);
 
   uploadMatches = suggestToolsForFiles(uploadedFiles);
   if (!uploadMatches.length) {
@@ -1287,13 +1338,14 @@ function paintUploadModal() {
             closeUploadModal(false);
           },
         },
+        h('div', { class: `search-item-tile ${TINT[displayCategory(item.category)]}`, 'aria-hidden': 'true' }, toolIcon(item.id)),
         h(
           'div',
           { class: 'search-item-main' },
           h('div', { class: 'search-item-name' }, loc.name),
           h('div', { class: 'search-item-desc' }, loc.description),
         ),
-        h('span', { class: 'search-item-cat' }, tCategory(displayCategory(item.category))),
+        icon('chevron'),
       ),
     );
   });
@@ -1308,7 +1360,7 @@ function openUploadModal(files: File[], trigger?: HTMLElement | null) {
   uploadActiveIdx = 0;
   uploadBackdrop.hidden = false;
   paintUploadModal();
-  requestAnimationFrame(() => uploadBackdrop.querySelector<HTMLElement>('.search-esc')?.focus());
+  requestAnimationFrame(() => uploadBackdrop.querySelector<HTMLElement>('.upload-close')?.focus());
 }
 
 function closeUploadModal(restoreFocus = true) {
@@ -1322,14 +1374,49 @@ function closeUploadModal(restoreFocus = true) {
 function buildUploadModal() {
   const modal = h(
     'div',
-    { class: 'search-modal', role: 'dialog', 'aria-modal': 'true', 'aria-label': t('upload.modalTitle') },
+    { class: 'search-modal upload-modal', role: 'dialog', 'aria-modal': 'true', 'aria-label': t('upload.modalTitle') },
+    h('div', { class: 'upload-modal-handle', 'aria-hidden': 'true' }),
     h(
       'div',
-      { class: 'search-modal-top' },
-      uploadModalHeader,
-      h('button', { class: 'search-esc', type: 'button', onClick: () => closeUploadModal(true) }, t('lang.esc')),
+      { class: 'upload-modal-top' },
+      h('h2', {}, t('upload.modalTitle')),
+      h(
+        'button',
+        { class: 'upload-close', type: 'button', 'aria-label': t('nav.closeMenu'), onClick: () => closeUploadModal(true) },
+        icon('close'),
+      ),
     ),
+    h(
+      'div',
+      { class: 'upload-file-card' },
+      h('div', { class: 'upload-file-icon' }, uploadFileBadge),
+      uploadModalHeader,
+      h(
+        'button',
+        {
+          class: 'upload-change',
+          type: 'button',
+          onClick: () => topbar.querySelector<HTMLButtonElement>('.upload-btn')?.click(),
+        },
+        t('header.upload'),
+      ),
+    ),
+    h('h3', { class: 'upload-prompt' }, t('home.sub')),
     uploadModalList,
+    h(
+      'button',
+      {
+        class: 'upload-search-all',
+        type: 'button',
+        onClick: () => {
+          closeUploadModal(false);
+          openSearchModal();
+        },
+      },
+      icon('search'),
+      t('home.viewAllTools'),
+    ),
+    h('div', { class: 'upload-privacy-note' }, icon('privacy'), t('privacy.cardNote')),
   );
   modal.addEventListener('keydown', (e) => {
     if (e.key === 'ArrowDown') {
@@ -1353,7 +1440,7 @@ function buildTopbar() {
   const uploadInput = h('input', {
     type: 'file',
     multiple: true,
-    class: 'sr-only',
+    class: 'sr-only upload-input',
     tabindex: '-1',
   });
   const uploadBtn = h(
@@ -1363,7 +1450,7 @@ function buildTopbar() {
       type: 'button',
       onClick: () => uploadInput.click(),
     },
-    icon('upload'),
+    icon('folder'),
     h('span', { class: 'hdr-label' }, t('header.upload')),
   );
   uploadInput.addEventListener('change', () => {
@@ -1422,10 +1509,165 @@ function buildTopbar() {
       'div',
       { class: 'topbar-left' },
       menuBtn,
-      h('a', { class: 'topbar-brand', href: '#/' }, brandLogo('topbar-logo'), h('span', {}, APP_NAME)),
+      h('a', { class: 'topbar-brand', href: '#/' }, h('span', { class: 'brand-mark' }, 'P'), h('span', {}, APP_NAME)),
+      h('span', { class: 'topbar-crumb' }, t('nav.home')),
     ),
     h('div', { class: 'topbar-actions' }, uploadInput, uploadBtn, langBtn, searchBtn, themeBtn),
   );
+}
+
+function buildMobileNav(): HTMLElement {
+  const nav = h('nav', { class: 'mobile-nav', 'aria-label': t('nav.main') });
+  const link = (key: string, href: string, iconName: string) =>
+    h(
+      'a',
+      { class: 'mobile-tab', href, 'data-mobile-nav': key, 'aria-label': t(`nav.${key === 'saved' ? 'favorites' : key}`) },
+      icon(iconName),
+      h('span', { class: 'mobile-nav-label' }, t(`nav.${key === 'saved' ? 'favorites' : key}`)),
+    );
+  const upload = h(
+    'button',
+    {
+      class: 'mobile-tab mobile-upload',
+      type: 'button',
+      'data-mobile-nav': 'upload',
+      'aria-label': t('header.upload'),
+      onClick: () => topbar.querySelector<HTMLButtonElement>('.upload-btn')?.click(),
+    },
+    h('span', { class: 'mobile-upload-icon', 'aria-hidden': 'true' }, '+'),
+    h('span', { class: 'mobile-nav-label' }, t('header.upload')),
+  );
+  const more = h(
+    'button',
+    {
+      class: 'mobile-tab',
+      type: 'button',
+      'data-mobile-nav': 'more',
+      'aria-label': t('nav.menu'),
+      onClick: () => openMobileMore(more),
+    },
+    icon('more'),
+    h('span', { class: 'mobile-nav-label' }, t('nav.menu')),
+  );
+  nav.append(
+    link('home', '#/', 'home'),
+    link('saved', '#/saved', 'saved'),
+    upload,
+    link('pipelines', '#/pipelines', 'flow'),
+    more,
+  );
+  return nav;
+}
+
+function paintMobileMoreSheet(backdrop: HTMLElement) {
+  clear(backdrop);
+  const categoryLinks = SIDEBAR_CATEGORIES.map((item) =>
+    h(
+      'a',
+      { class: 'mobile-more-category', href: `#/tools/${item.slug}` },
+      h('span', { class: 'sb-dot', style: `background:${item.color}`, 'aria-hidden': 'true' }),
+      h('span', { class: 'mobile-more-category-name' }, tCategory(item.cat)),
+      h('span', { class: 'mobile-more-count' }, formatNumber(categoryCount(item.cat))),
+    ),
+  );
+  const sheet = h(
+    'section',
+    { class: 'mobile-more-sheet', role: 'dialog', 'aria-modal': 'true', 'aria-label': t('nav.menu') },
+    h('div', { class: 'mobile-more-handle', 'aria-hidden': 'true' }),
+    h(
+      'div',
+      { class: 'mobile-more-heading' },
+      h('h2', {}, t('nav.menu')),
+      h(
+        'button',
+        {
+          class: 'mobile-more-close',
+          type: 'button',
+          'aria-label': t('nav.closeMenu'),
+          onClick: () => closeMobileMore(true),
+        },
+        icon('close'),
+      ),
+    ),
+    h(
+      'div',
+      { class: 'mobile-more-primary' },
+      h('a', { class: 'mobile-more-row', href: '#/tools' }, h('span', { class: 'mobile-more-row-label' }, icon('tools'), t('nav.allTools')), h('span', { class: 'mobile-more-row-value' }, formatNumber(tools.length))),
+      h('a', { class: 'mobile-more-row', href: '#/recent' }, h('span', { class: 'mobile-more-row-label' }, icon('clock'), t('nav.recent')), icon('chevron')),
+    ),
+    h('div', { class: 'mobile-more-section-label' }, t('nav.categories')),
+    h('div', { class: 'mobile-more-categories' }, ...categoryLinks),
+    h('div', { class: 'mobile-more-section-label' }, t('nav.preferences')),
+    h(
+      'div',
+      { class: 'mobile-more-preferences' },
+      h(
+        'button',
+        {
+          class: 'mobile-more-row',
+          type: 'button',
+          onClick: () => {
+            closeMobileMore(false);
+            topbar.querySelector<HTMLButtonElement>('.lang-btn')?.click();
+          },
+        },
+        h('span', { class: 'mobile-more-row-label' }, icon('globe'), t('settings.languageLabel')),
+        h('span', { class: 'mobile-more-row-value' }, getLanguageMeta().nativeName, icon('chevron')),
+      ),
+      h(
+        'button',
+        {
+          class: 'mobile-more-row',
+          type: 'button',
+          onClick: () => applyTheme(theme === 'dark' ? 'light' : 'dark'),
+        },
+        h('span', { class: 'mobile-more-row-label' }, icon(theme === 'dark' ? 'moon' : 'sun'), t('header.theme')),
+        h('span', { class: 'mobile-more-row-value mobile-theme-value' }, theme === 'dark' ? 'Dark' : 'Light', icon('chevron')),
+      ),
+      h('a', { class: 'mobile-more-row', href: '#/privacy' }, h('span', { class: 'mobile-more-row-label' }, icon('privacy'), t('nav.privacyCenter')), icon('chevron')),
+    ),
+    h(
+      'div',
+      { class: 'mobile-more-footer' },
+      h('a', { href: '#/about' }, t('nav.about')),
+      h('span', {}, '·'),
+      h('a', { href: '#/changelog' }, t('nav.changelog')),
+      h('span', {}, '·'),
+      h('a', { href: '#/support' }, t('nav.contactRequests')),
+      h('span', {}, '·'),
+      h('a', { href: '#/settings' }, t('nav.settings')),
+    ),
+  );
+  backdrop.append(sheet);
+}
+
+function buildMobileMoreSheet(): HTMLElement {
+  const backdrop = h('div', { class: 'mobile-more-backdrop', hidden: true });
+  backdrop.addEventListener('click', (e) => {
+    if (e.target === backdrop) closeMobileMore(true);
+  });
+  paintMobileMoreSheet(backdrop);
+  return backdrop;
+}
+
+function openMobileMore(trigger: HTMLElement) {
+  if (!mobileMoreBackdrop) return;
+  closeSearchModal(false);
+  closeLangModal(false);
+  closeUploadModal(false);
+  setNavOpen(false);
+  mobileMoreReturnFocus = trigger;
+  mobileMoreOpen = true;
+  mobileMoreBackdrop.hidden = false;
+  requestAnimationFrame(() => mobileMoreBackdrop?.querySelector<HTMLElement>('.mobile-more-close')?.focus());
+}
+
+function closeMobileMore(restoreFocus = true) {
+  if (!mobileMoreOpen || !mobileMoreBackdrop) return;
+  mobileMoreOpen = false;
+  mobileMoreBackdrop.hidden = true;
+  if (restoreFocus) mobileMoreReturnFocus?.focus();
+  mobileMoreReturnFocus = null;
 }
 
 function setNavOpen(open: boolean) {
@@ -1450,38 +1692,22 @@ function buildNav() {
     icon('close'),
   );
 
-  const sbSearch = h(
-    'button',
-    {
-      class: 'sb-search',
-      type: 'button',
-      onClick: () => {
-        setNavOpen(false);
-        openSearchModal(sbSearch);
-      },
-    },
-    h('span', { class: 'sb-search-ph' }, t('nav.searchShort', { n: formatNumber(tools.length) })),
-    h('kbd', { class: 'sb-kbd' }, '⌘K'),
-  );
-
   const sbTop = h(
     'div',
     { class: 'sb-top' },
     h(
       'div',
       { class: 'sb-brand-row' },
-      h('a', { class: 'nav-brand', href: '#/' }, brandLogo('logo'), h('span', {}, APP_NAME)),
+      h('a', { class: 'nav-brand', href: '#/' }, h('span', { class: 'brand-mark nav-brand-mark' }, 'P'), h('span', {}, APP_NAME)),
       closeBtn,
     ),
-    sbSearch,
   );
 
-  const mainLinks: { key: string; label: string; href: string; count?: number; countAttr?: string }[] = [
-    { key: 'home', label: t('nav.home'), href: '#/' },
-    { key: 'pipelines', label: t('nav.pipelines'), href: '#/pipelines', count: PIPELINES.length },
-    { key: 'tools', label: t('nav.allTools'), href: '#/tools', count: tools.length },
-    { key: 'recent', label: t('nav.recent'), href: '#/recent', count: recent.length, countAttr: 'recent' },
-    { key: 'saved', label: t('nav.favorites'), href: '#/saved', count: favorites.size, countAttr: 'saved' },
+  const mainLinks: { key: string; label: string; href: string; ico: string; count?: number }[] = [
+    { key: 'tools', label: t('nav.allTools'), href: '#/tools', ico: 'tools', count: tools.length },
+    { key: 'pipelines', label: t('nav.pipelines'), href: '#/pipelines', ico: 'flow' },
+    { key: 'recent', label: t('nav.recent'), href: '#/recent', ico: 'clock' },
+    { key: 'saved', label: t('nav.favorites'), href: '#/saved', ico: 'saved' },
   ];
 
   const mainGroup = h(
@@ -1489,12 +1715,20 @@ function buildNav() {
     { class: 'sb-main' },
     ...mainLinks.map((item) =>
       h(
-        'a',
-        { class: 'sb-item', 'data-nav': item.key, href: item.href },
-        h('span', { class: 'sb-label' }, item.label),
-        item.count !== undefined
-          ? h('span', { class: 'sb-count', ...(item.countAttr ? { 'data-nav-count': item.countAttr } : {}) }, formatNumber(item.count))
-          : null,
+        'div',
+        { class: 'sb-main-entry' },
+        h(
+          'a',
+          { class: 'sb-item', 'data-nav': item.key, href: item.href },
+          icon(item.ico),
+          h('span', { class: 'sb-label' }, item.label),
+          item.key === 'pipelines'
+            ? h('span', { class: 'sb-badge' }, 'NEW')
+            : item.count !== undefined
+              ? h('span', { class: 'sb-count' }, formatNumber(item.count))
+              : null,
+        ),
+        item.key === 'pipelines' ? h('div', { class: 'sb-hint' }, t('pipelines.sub')) : null,
       ),
     ),
   );
@@ -1521,19 +1755,19 @@ function buildNav() {
     catGroup,
   );
 
-  const bottomLinks: [string, string, string][] = [
-    ['about', t('nav.about'), '#/about'],
-    ['changelog', t('nav.changelog'), '#/changelog'],
-    ['support', t('nav.contactRequests'), '#/support'],
-    ['privacy', t('nav.privacyCenter'), '#/privacy'],
-    ['settings', t('nav.settings'), '#/settings'],
-  ];
-
   const sbBottom = h(
     'div',
     { class: 'sb-bottom' },
-    ...bottomLinks.map(([key, label, href]) =>
-      h('a', { class: 'sb-item sb-foot-item', 'data-nav': key, href }, h('span', { class: 'sb-label' }, label)),
+    h('a', { class: 'sb-item sb-foot-item', 'data-nav': 'privacy', href: '#/privacy' }, icon('privacy'), h('span', { class: 'sb-label' }, t('nav.privacyCenter'))),
+    h('a', { class: 'sb-item sb-foot-item', 'data-nav': 'settings', href: '#/settings' }, icon('laptop'), h('span', { class: 'sb-label' }, t('nav.settings'))),
+    h(
+      'div',
+      { class: 'sb-mini' },
+      h('a', { 'data-nav': 'about', href: '#/about' }, t('nav.about')),
+      ' · ',
+      h('a', { 'data-nav': 'changelog', href: '#/changelog' }, t('nav.changelog')),
+      ' · ',
+      h('a', { 'data-nav': 'support', href: '#/support' }, t('nav.contactRequests')),
     ),
   );
 
@@ -1543,8 +1777,26 @@ function buildNav() {
 
 function setActiveNavItem(key: string) {
   activeNavKey = key;
+  const desktopKey = key === 'home' ? 'tools' : key;
+  const crumb = topbar.querySelector<HTMLElement>('.topbar-crumb');
+  if (crumb) {
+    const category = key.startsWith('cat:') ? CATEGORY_SLUG_MAP[key.slice(4)] : undefined;
+    const currentItem = Array.from(nav.querySelectorAll<HTMLElement>('.sb-item')).find((el) => el.dataset.nav === desktopKey);
+    crumb.textContent = key === 'home'
+      ? t('nav.home')
+      : category
+        ? tCategory(category)
+        : currentItem?.querySelector<HTMLElement>('.sb-label')?.textContent ?? t('nav.home');
+  }
   nav.querySelectorAll<HTMLElement>('.sb-item').forEach((el) => {
-    const on = el.dataset.nav === key;
+    const on = el.dataset.nav === desktopKey;
+    el.classList.toggle('on', on);
+    if (on) el.setAttribute('aria-current', 'page');
+    else el.removeAttribute('aria-current');
+  });
+  mobileNav?.querySelectorAll<HTMLElement>('[data-mobile-nav]').forEach((el) => {
+    const mobileKey = el.dataset.mobileNav;
+    const on = mobileKey === key;
     el.classList.toggle('on', on);
     if (on) el.setAttribute('aria-current', 'page');
     else el.removeAttribute('aria-current');
@@ -1557,6 +1809,7 @@ function route(keepScroll = false) {
   const y = screen.scrollTop;
 
   const hash = location.hash.replace(/^#\/?/, '');
+  speedInsights?.setRoute(`/${hash}`);
   const [page, arg] = hash.split('/');
 
   if (page === 'welcome') {
@@ -1564,6 +1817,7 @@ function route(keepScroll = false) {
   }
 
   clear(pageWrap);
+  closeMobileMore(false);
   closeLangModal(false);
   closeSearchModal(false);
   closeUploadModal(false);
@@ -1622,6 +1876,8 @@ async function boot() {
   await setLang(initialLang);
   buildNav();
   buildTopbar();
+  mobileNav = buildMobileNav();
+  mobileMoreBackdrop = buildMobileMoreSheet();
   buildSearchModal();
   buildLangModal();
   buildUploadModal();
@@ -1629,12 +1885,17 @@ async function boot() {
   navBackdrop.addEventListener('click', () => setNavOpen(false));
   screen.append(pageWrap);
   mainCol.append(topbar, screen);
-  app.append(navBackdrop, nav, mainCol, searchBackdrop, langBackdrop, uploadBackdrop);
+  app.append(navBackdrop, nav, mainCol, mobileNav, mobileMoreBackdrop, searchBackdrop, langBackdrop, uploadBackdrop);
   document.getElementById('app')!.append(app);
 
   initPrivacyMeter((m) => {
     meter = m;
     refreshMeter();
+  });
+
+  speedInsights = injectSpeedInsights({
+    framework: 'vite',
+    route: `/${location.hash.replace(/^#\/?/, '')}`,
   });
 
   window.addEventListener('beforeinstallprompt', (e) => {
@@ -1648,6 +1909,7 @@ async function boot() {
   window.addEventListener('hashchange', () => route());
   window.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') {
+      if (mobileMoreOpen) closeMobileMore(true);
       if (navOpen) setNavOpen(false);
       if (uploadModalOpen) closeUploadModal(true);
       if (langModalOpen) closeLangModal(true);
