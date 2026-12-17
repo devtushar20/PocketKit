@@ -1,1 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" rx="112" fill="#4c6ef5"/><path d="M168 150h110a74 74 0 0 1 0 148H236v64h-68z" fill="#fff"/><circle cx="262" cy="224" r="22" fill="#4c6ef5"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+  <rect x=".75" y=".75" width="30.5" height="30.5" rx="7" fill="#ffe39a" stroke="#202020" stroke-width="1.5"/>
+  <text x="16" y="23" fill="#202020" font-family="Arial, Helvetica, sans-serif" font-size="20" font-weight="900" text-anchor="middle">P</text>
+</svg>
