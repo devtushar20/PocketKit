@@ -386,7 +386,7 @@ function sphereHero(): HTMLElement {
       ].join(';');
       return h(
         'a',
-        { class: `sphere-ico ${TINT[displayCategory(tool.category)]}`, href: `#/tool/${tool.id}`, 'aria-label': name, title: name, style: vars },
+        { class: `sphere-ico ${TINT[displayCategory(tool.category)]}`, href: `#/tool/${tool.id}`, 'aria-label': name, 'data-name': name, style: vars },
         toolIcon(tool.id),
       );
     });
