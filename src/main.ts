@@ -19,11 +19,7 @@ import {
   type LangCode,
 } from './i18n';
 import {
-  GITHUB_SPONSORS_URL,
   buildFooter,
-  cupBox,
-  homeSponsorStrip,
-  isValidHttpUrl,
   matchaButton,
   renderSupportPage,
 } from './support';
@@ -84,16 +80,6 @@ const CURATED_QUICK_NAMES = [
   'Split PDF',
   'JSON ↔ CSV',
   'Word Counter',
-];
-const POPULAR_TOOL_IDS = [
-  'pdf-merge',
-  'pdf-split',
-  'image-compress',
-  'image-convert',
-  'json-studio',
-  'qr-generator',
-  'password-generator',
-  'word-counter',
 ];
 const SIDEBAR_CATEGORIES: { cat: DisplayCategory; slug: string; color: string }[] = [
   { cat: 'PDF', slug: 'pdf', color: '#ef4444' },
@@ -217,10 +203,6 @@ function curateQuickTools(): Tool[] {
   return picked;
 }
 
-function sectionHead(title: string, linkText?: string, href?: string): HTMLElement {
-  return h('div', { class: 'sec-head' }, h('h2', {}, title), linkText && href ? h('a', { href }, linkText) : null);
-}
-
 function toolRow(tool: Tool, rerender: () => void): HTMLElement {
   const starred = favorites.has(tool.id);
   const dc = displayCategory(tool.category);
@@ -324,200 +306,89 @@ function buildCategoryChips(onFilter: () => void): HTMLElement {
 
 /* ---------- Screens ---------- */
 
+/** t() with an English fallback while a locale lacks the key. */
+function tx(key: string, fallback: string, vars?: Record<string, string | number>): string {
+  const v = t(key, vars as never);
+  return !v || v === key ? fallback : v;
+}
+
+const ORBIT: [string, number, number, string][] = [
+  // [id fragment, ring radius (px), angle (deg, 0 = right), floating label]
+  ['pdf-merge', 480, 205, 'Merge PDF'],
+  ['image-compress', 480, 158, 'Compress'],
+  ['json', 480, 335, 'JSON'],
+  ['password', 480, 22, 'Passwords'],
+  ['qr', 640, 192, 'QR codes'],
+  ['pdf-split', 640, 166, ''],
+  ['word', 640, 346, ''],
+  ['image-resize', 640, 12, 'Resize'],
+  ['base64', 830, 184, ''],
+  ['uuid', 830, 356, ''],
+  ['color', 830, 8, ''],
+];
+
+function orbitHero(): HTMLElement {
+  const n = formatNumber(tools.length);
+  const fileInput = h('input', { type: 'file', multiple: true, class: 'sr-only', tabindex: '-1' }) as HTMLInputElement;
+  fileInput.addEventListener('change', () => {
+    const files = Array.from(fileInput.files ?? []);
+    fileInput.value = '';
+    if (files.length) openUploadModal(files, null);
+  });
+  const bubbles = ORBIT.map(([frag, r, a, label]) => {
+    const tool = tools.find((x) => x.id.includes(frag));
+    if (!tool) return null;
+    return h(
+      'a',
+      { class: `orbit-bubble${r > 500 ? ' far' : ''}${r > 700 ? ' xfar' : ''}`, href: `#/tool/${tool.id}`, style: `--r:${r}px;--a:${a}deg`, 'aria-label': tTool(tool).name },
+      h('span', { class: `orbit-ico ${TINT[displayCategory(tool.category)]}` }, toolIcon(tool.id)),
+      label ? h('span', { class: 'orbit-tag' }, label) : null,
+    );
+  });
+  return h(
+    'section',
+    { class: 'orbit-hero', 'aria-label': t('home.title', { app: APP_NAME }) },
+    h('div', { class: 'orbit-rings', 'aria-hidden': 'true' }, h('i', { class: 'r1' }), h('i', { class: 'r2' }), h('i', { class: 'r3' }), h('i', { class: 'r4' })),
+    ...bubbles,
+    h(
+      'div',
+      { class: 'orbit-copy' },
+      h('div', { class: 'orbit-kicker' }, APP_NAME),
+      h('h1', {}, tx('hero.title', 'Free tools for your files, images and code.')),
+      h('p', {}, tx('hero.copy', `${n} tools to compress images, merge PDFs, format JSON, make passwords and more. Everything runs in your browser, so your files never get uploaded.`, { n })),
+      h(
+        'div',
+        { class: 'orbit-actions' },
+        h('a', { class: 'orbit-cta', href: '#/tools' }, tx('hero.cta', `Explore ${n} tools`, { n }), icon('chevron')),
+        h('button', { class: 'orbit-link', type: 'button', onClick: () => fileInput.click() }, tx('hero.openFile', 'Open a file'), icon('chevron')),
+        fileInput,
+      ),
+      h('div', { class: 'orbit-note' }, tx('hero.note', 'Works offline · No sign-up · No tracking')),
+    ),
+  );
+}
+
 function renderHome() {
   document.title = t('home.title', { app: APP_NAME });
-  const last = recent.map((id) => getTool(id)).find((t): t is Tool => !!t);
-  const resumeTool = last ?? tools[0];
-  const resumeLoc = tTool(resumeTool);
-  const featuredTool = getTool('image-compress');
-  const featuredLoc = featuredTool ? tTool(featuredTool) : null;
-
-  const mainArea = h('div', {});
-  const privacyCard = h(
-    'div',
-    { class: `privacy-card${meter.calls > 0 ? ' warn' : ''}` },
-    h('div', { class: 'privacy-kicker' }, h('span', { class: 'dot' }), t('privacy.kicker')),
-    h('div', { class: 'privacy-stat meter-text' }, meterText()),
-    h('p', { class: 'privacy-note' }, t('privacy.cardNote')),
-    h(
-      'ul',
-      { class: 'privacy-checks' },
-      h('li', {}, icon('check'), t('privacy.mobileOffline')),
-      h('li', {}, icon('check'), t('privacy.noTracking')),
-    ),
-    h('span', { class: 'privacy-mobile-note' }, t('privacy.mobileOffline')),
-    h('a', { class: 'privacy-link', href: '#/privacy', 'aria-label': t('privacy.cardLink') }, h('span', { class: 'privacy-link-label' }, t('privacy.cardLink')), icon('chevron')),
-  );
-  const homeSearch = h(
-    'button',
-    {
-      class: 'home-search',
-      type: 'button',
-      'aria-label': t('header.search'),
-      onClick: () => openSearchModal(homeSearch),
-    },
-    icon('search'),
-    h('span', { class: 'home-search-placeholder' }, t('search.placeholder', { n: formatNumber(tools.length) })),
-    h('span', { class: 'home-search-mobile-placeholder' }, `${t('header.search')}…`),
-    h('kbd', {}, 'Ctrl K'),
-  );
-  const shortcutIds = ['image-compress', 'pdf-merge', 'json-studio', 'password-generator'];
-  const homeShortcuts = h(
-    'div',
-    { class: 'home-shortcuts' },
-    h('span', { class: 'home-shortcuts-label' }, t('home.popular')),
-    ...shortcutIds
-      .map((id) => getTool(id))
-      .filter((tool): tool is Tool => !!tool)
-      .map((tool) => h('a', { class: 'home-shortcut', href: `#/tool/${tool.id}` }, tTool(tool).name)),
-  );
-  const popularSection = h('section', { class: 'popular-sec', 'aria-labelledby': 'popular-heading' });
-  const popularTools = POPULAR_TOOL_IDS.map((id) => getTool(id)).filter((item): item is Tool => !!item);
-
-  const paintPopular = () => {
-    clear(popularSection);
-    popularSection.append(
-      h(
-        'div',
-        { class: 'sec-head' },
-        h('h2', { id: 'popular-heading' }, t('home.popular')),
-        h('a', { href: '#/tools' }, t('home.viewAllTools')),
-      ),
-      h('div', { class: 'tgrid popular-grid' }, ...popularTools.map((item) => toolCard(item, paintAll))),
-    );
+  const grid = h('div', { class: 'tgrid home-grid' });
+  const paintGrid = () => {
+    clear(grid);
+    const list = activeCategory === 'All' ? curateQuickTools() : tools.filter((item) => displayCategory(item.category) === activeCategory);
+    grid.append(...list.map((item) => toolCard(item, paintGrid)));
   };
-
-  const paintHome = () => {
-    clear(mainArea);
-    if (activeCategory === 'All') {
-      const quick = curateQuickTools();
-      const resumeCard = h(
-        'a',
-        { class: 'resume card', id: 'resume', href: `#/tool/${resumeTool.id}`, hidden: !supportDismissed },
-        h(
-          'div',
-          { class: 'resume-main' },
-          h('div', { class: `tcard-tile ${TINT[displayCategory(resumeTool.category)]}`, 'aria-hidden': 'true' }, toolIcon(resumeTool.id)),
-          h(
-            'div',
-            { class: 'resume-body' },
-            h('div', { class: 'resume-label' }, last ? t('home.resumeLabel') : t('home.startLabel')),
-            h('div', { class: 'resume-name' }, resumeLoc.name),
-            h('div', { class: 'resume-desc' }, resumeLoc.description),
-          ),
-        ),
-        h('span', { class: 'resume-go' }, t('home.openTool')),
-      );
-
-      const supportCard = h(
-        'article',
-        { class: 'card support hoverable', id: 'support', hidden: supportDismissed },
-        h(
-          'button',
-          {
-            class: 'close',
-            type: 'button',
-            'aria-label': t('support.hideCard'),
-            onClick: () => {
-              supportDismissed = true;
-              save(SUPPORT_DISMISSED_KEY, true);
-              supportCard.hidden = true;
-              resumeCard.hidden = false;
-            },
-          },
-          '×',
-        ),
-        h(
-          'div',
-          { class: 'card-inner' },
-          h('div', { class: 'support-tile', 'aria-hidden': 'true' }, cupBox()),
-          h(
-            'div',
-            {},
-            h('div', { class: 'eyebrow' }, t('support.eyebrow')),
-            h('h3', {}, t('support.buyMatcha')),
-            h('p', { class: 'desc' }, t('support.homeDesc')),
-            h(
-              'div',
-              { class: 'actions' },
-              isValidHttpUrl(GITHUB_SPONSORS_URL)
-                ? h('a', { class: 'btn', href: GITHUB_SPONSORS_URL, target: '_blank', rel: 'noopener noreferrer' }, t('support.sponsorGithub'))
-                : null,
-              h('a', { class: 'btn secondary', href: '#/support/upi' }, t('support.payUpi')),
-              h('a', { class: 'btn ghost', href: '#/support/upi' }, t('support.upiScanner')),
-            ),
-          ),
-        ),
-      );
-
-      if (featuredTool && featuredLoc) {
-        mainArea.append(
-          h(
-            'a',
-            { class: 'featured-tool', href: `#/tool/${featuredTool.id}` },
-            h('div', { class: `tcard-tile ${TINT[displayCategory(featuredTool.category)]}`, 'aria-hidden': 'true' }, toolIcon(featuredTool.id)),
-            h(
-              'div',
-              { class: 'featured-copy' },
-              h('div', { class: 'featured-kicker' }, t('home.startLabel')),
-              h('h2', {}, featuredLoc.name),
-              h('p', {}, featuredLoc.description),
-            ),
-            h('span', { class: 'featured-go' }, t('home.openTool'), icon('chevron')),
-          ),
-        );
-      }
-
-      mainArea.append(
-        sectionHead(t('home.quick'), t('home.seeAll'), '#/tools'),
-        h('div', { class: 'tgrid home-grid' }, ...quick.map((item) => toolCard(item, paintAll))),
-        h('div', { class: 'home-promos' }, supportCard, resumeCard),
-        homeSponsorStrip(),
-      );
-      return;
-    }
-
-    const list = tools.filter((item) => displayCategory(item.category) === activeCategory);
-    mainArea.append(
-      sectionHead(`${tCategory(activeCategory)} · ${formatNumber(list.length)}`, t('home.seeAll'), '#/tools'),
-      h('div', { class: 'tgrid home-grid' }, ...list.map((item) => toolCard(item, paintAll))),
-    );
-  };
-
-  function paintAll() {
-    paintHome();
-    paintPopular();
-  }
-
-  const chips = buildCategoryChips(paintHome);
-  paintAll();
+  const chips = buildCategoryChips(paintGrid);
+  paintGrid();
 
   pageWrap.append(
+    orbitHero(),
     h(
       'section',
-      { class: 'home-hero', 'aria-label': t('home.title', { app: APP_NAME }) },
-      h(
-        'div',
-        { class: 'home-hero-main' },
-        h(
-          'div',
-          { class: 'greet' },
-          h(
-            'div',
-            { class: 'greet-copy' },
-            h('h1', {}, t('welcome.headingBefore'), h('mark', {}, t('welcome.headingMark')), t('welcome.headingAfter')),
-            h('p', { class: 'muted' }, t('welcome.copy')),
-            h('p', { class: 'home-mobile-sub' }, `${t('tools.sub', { n: formatNumber(tools.length) })}. ${t('privacy.cardNote')}.`),
-          ),
-        ),
-        homeSearch,
-        homeShortcuts,
-      ),
-      privacyCard,
+      { class: 'home-lead' },
+      h('h2', {}, tx('home.lead', `${formatNumber(tools.length)} tools, one private place.`, { n: formatNumber(tools.length) })),
+      h('a', { href: '#/tools' }, t('home.seeAll')),
     ),
     chips,
-    mainArea,
-    popularSection,
+    grid,
     buildAboutSection(),
   );
 }
@@ -615,12 +486,14 @@ function renderSaved() {
 
 function renderPrivacy() {
   document.title = `${t('privacy.title')} · ${APP_NAME}`;
-  const installBtn = h('button', { class: 'btn', onClick: async () => {
-    if (!installEvent) return;
-    installEvent.prompt();
-    installEvent = null;
-    installBtn.remove();
-  } }, t('welcome.install'));
+  const installBtn = h('button', {
+    class: 'btn', onClick: async () => {
+      if (!installEvent) return;
+      installEvent.prompt();
+      installEvent = null;
+      installBtn.remove();
+    }
+  }, t('welcome.install'));
   if (!installEvent) installBtn.hidden = true;
 
   pageWrap.append(
@@ -1728,7 +1601,7 @@ function buildNav() {
               ? h('span', { class: 'sb-count' }, formatNumber(item.count))
               : null,
         ),
-        item.key === 'pipelines' ? h('div', { class: 'sb-hint' }, t('pipelines.sub')) : null,
+        item.key === 'pipelines' ? h('div', { class: 'sb-hint' }, 'Merge → Compress → Save') : null,
       ),
     ),
   );
@@ -1759,15 +1632,15 @@ function buildNav() {
     'div',
     { class: 'sb-bottom' },
     h('a', { class: 'sb-item sb-foot-item', 'data-nav': 'privacy', href: '#/privacy' }, icon('privacy'), h('span', { class: 'sb-label' }, t('nav.privacyCenter'))),
-    h('a', { class: 'sb-item sb-foot-item', 'data-nav': 'settings', href: '#/settings' }, icon('laptop'), h('span', { class: 'sb-label' }, t('nav.settings'))),
+    h('a', { class: 'sb-item sb-foot-item', 'data-nav': 'settings', href: '#/settings' }, icon('sun'), h('span', { class: 'sb-label' }, t('nav.settings'))),
     h(
       'div',
       { class: 'sb-mini' },
-      h('a', { 'data-nav': 'about', href: '#/about' }, t('nav.about')),
+      h('a', { 'data-nav': 'about', href: '#/about' }, 'About'),
       ' · ',
       h('a', { 'data-nav': 'changelog', href: '#/changelog' }, t('nav.changelog')),
       ' · ',
-      h('a', { 'data-nav': 'support', href: '#/support' }, t('nav.contactRequests')),
+      h('a', { 'data-nav': 'support', href: '#/support' }, 'Contact'),
     ),
   );
 
@@ -1927,7 +1800,7 @@ async function boot() {
   route();
 
   if ('serviceWorker' in navigator && import.meta.env.PROD) {
-    navigator.serviceWorker.register(`${import.meta.env.BASE_URL}sw.js`).catch(() => {});
+    navigator.serviceWorker.register(`${import.meta.env.BASE_URL}sw.js`).catch(() => { });
   }
 }
 
