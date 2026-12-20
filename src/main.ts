@@ -404,20 +404,26 @@ function sphereHero(): HTMLElement {
     h(
       'div',
       { class: 'shero-copy' },
-      h('h1', {}, h('mark', {}, tx('hero.titleMark', 'Free tools')), tx('hero.titleRest', ' for your files, images and code.')),
-      h('p', { class: 'shero-lead' }, tx('hero.copy', `${n} tools to compress, merge, convert and format. Everything runs in your browser, so your files never get uploaded.`, { n })),
-      searchBtn,
-      h('div', { class: 'shero-chips' }, ...chips),
+      h('p', { class: 'shero-tag' }, tx('hero.tag', 'Explore. Create. Convert. Secure. Automate.')),
+      h('h1', {}, tx('hero.titleMark', 'One Platform.'), h('br'), tx('hero.titleRest', 'All the Tools You Need.')),
+      h('p', { class: 'shero-lead' }, tx('hero.copy', 'Simplify your daily tasks with powerful online tools in one place. Manage PDFs, edit images, convert files, work with text, and explore developer, business, and security utilities.')),
+      h('p', { class: 'shero-lead' }, tx('hero.copy2', 'No need to switch between multiple websites. Get more done with fast, easy-to-use tools designed to make your workflow simpler and more productive.')),
       h(
-        'button',
-        {
-          class: 'shero-browse',
-          type: 'button',
-          onClick: () => document.querySelector('.home-lead')?.scrollIntoView({ behavior: 'smooth', block: 'start' }),
-        },
-        tx('hero.browse', 'Browse all tools'),
-        icon('chevronDown'),
+        'div',
+        { class: 'shero-actions' },
+        searchBtn,
+        h(
+          'button',
+          {
+            class: 'shero-browse',
+            type: 'button',
+            onClick: () => document.querySelector('.home-lead')?.scrollIntoView({ behavior: 'smooth', block: 'start' }),
+          },
+          tx('hero.browse', 'Browse all tools'),
+          icon('chevronDown'),
+        ),
       ),
+      h('div', { class: 'shero-chips' }, ...chips),
     ),
     h('div', { class: 'shero-sphere' }, ...bubbles),
   );
@@ -456,7 +462,7 @@ function renderMobileHome() {
       h(
         'div',
         { class: 'mhome-intro' },
-        h('h1', {}, h('mark', {}, tx('hero.titleMark', 'Free tools')), tx('hero.titleRest', ' for your files, images and code.')),
+        h('h1', {}, tx('hero.titleMark', 'One Platform.'), h('br'), tx('hero.titleRest', 'All the Tools You Need.')),
         h('p', {}, tx('mhome.copy', 'Everything runs in your browser, so your files never get uploaded.')),
       ),
       searchBtn,

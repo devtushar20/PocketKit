@@ -6192,15 +6192,6 @@ textarea.code,
   letter-spacing: -0.03em;
 }
 
-.mhome-intro mark {
-  background: #ffd84d;
-  color: #14110c;
-  padding: 0 0.2em;
-  border-radius: 10px;
-  -webkit-box-decoration-break: clone;
-  box-decoration-break: clone;
-}
-
 .mhome-intro p {
   margin: 0 0 14px;
   color: var(--muted);
@@ -6305,24 +6296,23 @@ textarea.code,
 /* =====================================================================
    LAPTOP HERO (840px and up). Built by sphereHero() in main.ts.
    Copy on the left, a sphere of tool icons on the right.
+   The sphere is the one loud element; the copy stays calm and high-contrast.
    ===================================================================== */
 .shero {
   --orbit-line: rgba(20, 17, 12, .13);
   position: relative;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, .95fr);
   align-items: center;
   gap: clamp(16px, 3vw, 48px);
-  min-height: min(640px, calc(100svh - 120px));
+  min-height: min(660px, calc(100svh - 120px));
   margin: 0 0 20px;
-  padding: clamp(24px, 4vw, 56px);
+  padding: clamp(28px, 4.5vw, 72px);
   overflow: hidden;
   isolation: isolate;
   border: 1px solid var(--orbit-line);
-  border-radius: 22px;
-  background:
-    radial-gradient(circle at 12% 0%, rgba(255, 216, 77, .22), transparent 42%),
-    var(--card);
+  border-radius: 24px;
+  background: var(--card);
 }
 
 :root[data-theme='dark'] .shero {
@@ -6334,57 +6324,80 @@ textarea.code,
 }
 
 .shero-copy h1 {
-  margin: 0 0 14px;
-  font-size: clamp(2.4rem, 4.2vw, 3.8rem);
+  margin: 0 0 18px;
+  color: var(--ink);
+  font-size: clamp(2.2rem, 4vw, 3.8rem);
   font-weight: 900;
-  line-height: 1.06;
-  letter-spacing: -0.03em;
+  line-height: 1.02;
+  letter-spacing: -0.04em;
 }
 
-.shero-copy mark {
-  display: inline-block;
-  padding: 0 0.2em;
-  border-radius: 12px;
-  background: #ffd84d;
-  color: #14110c;
-  -webkit-box-decoration-break: clone;
-  box-decoration-break: clone;
+.shero-tag {
+  margin: 0 0 14px;
+  color: #b3225f;
+  font-size: clamp(.95rem, 1.3vw, 1.1rem);
+  font-weight: 800;
+}
+
+:root[data-theme='dark'] .shero-tag {
+  color: #ff8fb8;
 }
 
 .shero-lead {
-  max-width: 46ch;
-  margin: 0 0 22px;
+  max-width: 52ch;
+  margin: 0 0 14px;
   color: var(--muted);
-  font-size: clamp(1rem, 1.3vw, 1.12rem);
-  line-height: 1.5;
+  font-size: clamp(1.02rem, 1.35vw, 1.2rem);
+  line-height: 1.6;
+}
+
+.shero-lead:last-of-type {
+  margin-bottom: 30px;
+}
+
+.shero-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: stretch;
+  gap: 12px;
+  max-width: 620px;
 }
 
 .shero-search {
-  width: 100%;
-  max-width: 480px;
-  height: 56px;
+  flex: 1 1 300px;
+  min-width: 0;
+  height: 60px;
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 0 14px 0 18px;
+  padding: 0 14px 0 20px;
   border: 2px solid var(--line);
   border-radius: 16px;
   background: var(--card);
   color: var(--muted);
   font: inherit;
+  font-size: 1.02rem;
   font-weight: 700;
   text-align: start;
   box-shadow: var(--shadow);
   cursor: pointer;
+  transition: transform .15s ease, box-shadow .15s ease, border-color .15s ease;
 }
 
 .shero-search:hover {
   border-color: var(--focus);
+  transform: translate(-1px, -1px);
+  box-shadow: 4px 5px 0 rgba(32, 32, 32, .2);
+}
+
+.shero-search:active {
+  transform: translate(1px, 1px);
+  box-shadow: 1px 2px 0 rgba(32, 32, 32, .2);
 }
 
 .shero-search .ico svg {
-  width: 20px;
-  height: 20px;
+  width: 21px;
+  height: 21px;
   color: var(--ink);
 }
 
@@ -6408,54 +6421,84 @@ textarea.code,
   font-weight: 800;
 }
 
-.shero-chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin-top: 18px;
-}
-
-.shero-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 5px 12px;
-  border: 1px solid var(--orbit-line);
-  border-radius: 999px;
-  background: var(--card);
-  color: var(--ink);
-  font-size: .85rem;
-  font-weight: 700;
-}
-
-.shero-chip .ico svg {
-  width: 14px;
-  height: 14px;
-  color: var(--good);
-}
-
+/* Browse is the second action: a solid dark button, same look as "Open files" in the header. */
 .shero-browse {
+  flex: none;
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  margin-top: 18px;
-  padding: 0;
-  border: 0;
-  background: none;
-  color: var(--muted);
+  justify-content: center;
+  gap: 8px;
+  height: 60px;
+  padding: 0 22px;
+  border: 2px solid var(--sb-active-bg);
+  border-radius: 16px;
+  background: var(--sb-active-bg);
+  color: var(--sb-active-ink);
   font: inherit;
-  font-size: .9rem;
-  font-weight: 700;
+  font-size: 1rem;
+  font-weight: 800;
   cursor: pointer;
+  transition: transform .15s ease, box-shadow .15s ease;
 }
 
 .shero-browse:hover {
-  color: var(--ink);
+  transform: translate(-1px, -1px);
+  box-shadow: 3px 4px 0 rgba(32, 32, 32, .25);
+}
+
+.shero-browse:active {
+  transform: translate(1px, 1px);
+  box-shadow: none;
 }
 
 .shero-browse .ico svg {
+  width: 17px;
+  height: 17px;
+}
+
+:root[data-theme='dark'] .shero-browse {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: var(--bg);
+}
+
+.shero-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 26px;
+}
+
+/* One pastel per trust point, borrowed from the sphere so the page reads as one set. */
+.shero-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 7px 14px;
+  border: 1.5px solid var(--orbit-line);
+  border-radius: 999px;
+  background: var(--tint-sand);
+  color: var(--ink);
+  font-size: .88rem;
+  font-weight: 800;
+}
+
+.shero-chip:nth-child(2) {
+  background: var(--tint-mint);
+}
+
+.shero-chip:nth-child(3) {
+  background: var(--tint-sky);
+}
+
+.shero-chip:nth-child(4) {
+  background: var(--tint-rose);
+}
+
+.shero-chip .ico svg {
   width: 15px;
   height: 15px;
+  color: var(--ink);
 }
 
 /* ----- the sphere ----- */
@@ -6470,14 +6513,24 @@ textarea.code,
 .shero-sphere::before {
   content: '';
   position: absolute;
-  inset: 5%;
+  inset: 3%;
   z-index: -1;
   border-radius: 50%;
   background:
-    radial-gradient(circle at 35% 35%, rgba(255, 216, 77, .42), transparent 58%),
-    radial-gradient(circle at 68% 66%, rgba(181, 225, 231, .55), transparent 60%),
-    radial-gradient(circle at 70% 30%, rgba(242, 197, 212, .45), transparent 55%);
-  filter: blur(10px);
+    radial-gradient(circle at 35% 35%, rgba(255, 216, 77, .5), transparent 58%),
+    radial-gradient(circle at 68% 66%, rgba(181, 225, 231, .7), transparent 60%),
+    radial-gradient(circle at 70% 30%, rgba(242, 197, 212, .6), transparent 55%);
+  filter: blur(12px);
+}
+
+.shero-sphere::after {
+  content: '';
+  position: absolute;
+  inset: 6%;
+  z-index: -1;
+  border: 1.5px dashed var(--orbit-line);
+  border-radius: 50%;
+  pointer-events: none;
 }
 
 :root[data-theme='dark'] .shero-sphere::before {
