@@ -312,64 +312,176 @@ function tx(key: string, fallback: string, vars?: Record<string, string | number
   return !v || v === key ? fallback : v;
 }
 
-const ORBIT: [string, number, number, string][] = [
-  // [id fragment, ring radius (px), angle (deg, 0 = right), floating label]
-  ['pdf-merge', 480, 205, 'Merge PDF'],
-  ['image-compress', 480, 158, 'Compress'],
-  ['json', 480, 335, 'JSON'],
-  ['password', 480, 22, 'Passwords'],
-  ['qr', 640, 192, 'QR codes'],
-  ['pdf-split', 640, 166, ''],
-  ['word', 640, 346, ''],
-  ['image-resize', 640, 12, 'Resize'],
-  ['base64', 830, 184, ''],
-  ['uuid', 830, 356, ''],
-  ['color', 830, 8, ''],
+/* ---------- Laptop hero: copy on the left, a sphere of tool icons on the right ---------- */
+
+// Most popular first: the front-most spots on the sphere go to the first tools in this list.
+const SPHERE_IDS = [
+  'pdf-merge', 'image-compress', 'json-studio', 'password-generator', 'qr-generator', 'pdf-split',
+  'image-resize', 'word-counter', 'base64', 'pdf-to-jpg', 'image-convert', 'hash-generator',
+  'regex-tester', 'color-converter', 'pdf-protect', 'text-diff', 'uuid-generator', 'emi-calculator',
+  'background-remover', 'jwt-decoder', 'case-converter', 'timer-stopwatch', 'pdf-sign', 'unit-converter',
+  'sql-formatter', 'gif-maker', 'invoice-generator', 'cron-builder',
 ];
 
-function orbitHero(): HTMLElement {
+/** Icons sit inside a square box. The sphere's radius is this share (in %) of the box width. */
+const SPHERE_R = 41;
+
+interface SpherePoint {
+  u: number; // -1..1 across the sphere
+  v: number; // -1..1 down the sphere
+  depth: number; // 0 = back, 1 = front
+  d: number; // icon diameter as % of the box width
+}
+
+/** Evenly spread points over a sphere, keep the front half, and drop any that would overlap. */
+function spherePoints(): SpherePoint[] {
+  const count = 46;
+  const tilt = 0.42;
+  const golden = Math.PI * (3 - Math.sqrt(5));
+  const raw: SpherePoint[] = [];
+  for (let i = 0; i < count; i++) {
+    const y = 1 - (2 * (i + 0.5)) / count;
+    const ring = Math.sqrt(1 - y * y);
+    const a = i * golden;
+    const x = Math.cos(a) * ring;
+    const z0 = Math.sin(a) * ring;
+    const y2 = y * Math.cos(tilt) - z0 * Math.sin(tilt);
+    const z = y * Math.sin(tilt) + z0 * Math.cos(tilt);
+    if (z < -0.2) continue;
+    const depth = (z + 1) / 2;
+    raw.push({ u: x, v: -y2, depth, d: 9 + 5.5 * depth });
+  }
+  raw.sort((a, b) => b.depth - a.depth);
+  const kept: SpherePoint[] = [];
+  for (const p of raw) {
+    const clash = kept.some((q) => Math.hypot(p.u - q.u, p.v - q.v) * SPHERE_R < ((p.d + q.d) / 2) * 1.15);
+    if (!clash) kept.push(p);
+  }
+  return kept;
+}
+
+function sphereHero(): HTMLElement {
   const n = formatNumber(tools.length);
-  const fileInput = h('input', { type: 'file', multiple: true, class: 'sr-only', tabindex: '-1' }) as HTMLInputElement;
-  fileInput.addEventListener('change', () => {
-    const files = Array.from(fileInput.files ?? []);
-    fileInput.value = '';
-    if (files.length) openUploadModal(files, null);
-  });
-  const bubbles = ORBIT.map(([frag, r, a, label]) => {
-    const tool = tools.find((x) => x.id.includes(frag));
-    if (!tool) return null;
-    return h(
-      'a',
-      { class: `orbit-bubble${r > 500 ? ' far' : ''}${r > 700 ? ' xfar' : ''}`, href: `#/tool/${tool.id}`, style: `--r:${r}px;--a:${a}deg`, 'aria-label': tTool(tool).name },
-      h('span', { class: `orbit-ico ${TINT[displayCategory(tool.category)]}` }, toolIcon(tool.id)),
-      label ? h('span', { class: 'orbit-tag' }, label) : null,
-    );
-  });
+  const shortcut = /Mac|iPhone|iPad/.test(navigator.userAgent) ? '⌘ K' : 'Ctrl K';
+  const searchBtn = h(
+    'button',
+    { class: 'shero-search', type: 'button', onClick: () => openSearchModal(searchBtn) },
+    icon('search'),
+    h('span', { class: 'shero-search-text' }, tx('mhome.search', `Search ${n} tools`, { n })),
+    h('kbd', {}, shortcut),
+  );
+
+  const picks = SPHERE_IDS.map((id) => getTool(id)).filter((x): x is Tool => !!x);
+  const bubbles = spherePoints()
+    .slice(0, picks.length)
+    .map((p, i) => {
+      const tool = picks[i];
+      const name = tTool(tool).name;
+      const vars = [
+        `--x:${(50 + p.u * SPHERE_R).toFixed(2)}%`,
+        `--y:${(50 + p.v * SPHERE_R).toFixed(2)}%`,
+        `--d:${p.d.toFixed(2)}`,
+        `--o:${(0.55 + 0.45 * p.depth).toFixed(2)}`,
+        `--i:${i}`,
+      ].join(';');
+      return h(
+        'a',
+        { class: `sphere-ico ${TINT[displayCategory(tool.category)]}`, href: `#/tool/${tool.id}`, 'aria-label': name, title: name, style: vars },
+        toolIcon(tool.id),
+      );
+    });
+
+  const chips = ([
+    tx('hero.chip1', `${n} free tools`, { n }),
+    tx('hero.chip2', 'Works offline'),
+    tx('hero.chip3', 'No sign-up'),
+    tx('hero.chip4', 'No tracking'),
+  ] as string[]).map((text) => h('span', { class: 'shero-chip' }, icon('check'), text));
+
   return h(
     'section',
-    { class: 'orbit-hero', 'aria-label': t('home.title', { app: APP_NAME }) },
-    h('div', { class: 'orbit-rings', 'aria-hidden': 'true' }, h('i', { class: 'r1' }), h('i', { class: 'r2' }), h('i', { class: 'r3' }), h('i', { class: 'r4' })),
-    ...bubbles,
+    { class: 'shero', 'aria-label': t('home.title', { app: APP_NAME }) },
     h(
       'div',
-      { class: 'orbit-copy' },
-      h('div', { class: 'orbit-kicker' }, APP_NAME),
-      h('h1', {}, tx('hero.title', 'Free tools for your files, images and code.')),
-      h('p', {}, tx('hero.copy', `${n} tools to compress images, merge PDFs, format JSON, make passwords and more. Everything runs in your browser, so your files never get uploaded.`, { n })),
+      { class: 'shero-copy' },
+      h('h1', {}, h('mark', {}, tx('hero.titleMark', 'Free tools')), tx('hero.titleRest', ' for your files, images and code.')),
+      h('p', { class: 'shero-lead' }, tx('hero.copy', `${n} tools to compress, merge, convert and format. Everything runs in your browser, so your files never get uploaded.`, { n })),
+      searchBtn,
+      h('div', { class: 'shero-chips' }, ...chips),
       h(
-        'div',
-        { class: 'orbit-actions' },
-        h('a', { class: 'orbit-cta', href: '#/tools' }, tx('hero.cta', `Explore ${n} tools`, { n }), icon('chevron')),
-        h('button', { class: 'orbit-link', type: 'button', onClick: () => fileInput.click() }, tx('hero.openFile', 'Open a file'), icon('chevron')),
-        fileInput,
+        'button',
+        {
+          class: 'shero-browse',
+          type: 'button',
+          onClick: () => document.querySelector('.home-lead')?.scrollIntoView({ behavior: 'smooth', block: 'start' }),
+        },
+        tx('hero.browse', 'Browse all tools'),
+        icon('chevronDown'),
       ),
-      h('div', { class: 'orbit-note' }, tx('hero.note', 'Works offline · No sign-up · No tracking')),
     ),
+    h('div', { class: 'shero-sphere' }, ...bubbles),
   );
 }
 
+/** Phones get their own, tool-first home page. Laptops keep the orbit hero below. */
+const mobileMQ = window.matchMedia('(max-width: 839px)');
+
+function renderMobileHome() {
+  const n = formatNumber(tools.length);
+  const list = h('div', { class: 'mhome-list' });
+  const more = h('a', { class: 'mhome-more', href: '#/tools' }, tx('mhome.all', `See all ${n} tools`, { n }), icon('chevron'));
+  const paintList = () => {
+    clear(list);
+    const items = activeCategory === 'All' ? curateQuickTools() : tools.filter((item) => displayCategory(item.category) === activeCategory);
+    list.append(...items.map((item) => toolRow(item, paintList)));
+    more.hidden = activeCategory !== 'All';
+  };
+  const chips = buildCategoryChips(paintList);
+  const searchBtn = h(
+    'button',
+    { class: 'mhome-search', type: 'button', onClick: () => openSearchModal(searchBtn) },
+    icon('search'),
+    h('span', {}, tx('mhome.search', `Search ${n} tools`, { n })),
+  );
+  const trust = ([
+    tx('hero.chip2', 'Works offline'),
+    tx('hero.chip3', 'No sign-up'),
+    tx('hero.chip4', 'No tracking'),
+  ] as string[]).map((text) => h('span', {}, icon('check'), text));
+
+  pageWrap.append(
+    h(
+      'section',
+      { class: 'mhome' },
+      h(
+        'div',
+        { class: 'mhome-intro' },
+        h('h1', {}, h('mark', {}, tx('hero.titleMark', 'Free tools')), tx('hero.titleRest', ' for your files, images and code.')),
+        h('p', {}, tx('mhome.copy', 'Everything runs in your browser, so your files never get uploaded.')),
+      ),
+      searchBtn,
+      h('div', { class: 'mhome-trust' }, ...trust),
+      h(
+        'div',
+        { class: 'mhome-head' },
+        h('h2', {}, tx('mhome.quick', 'Quick start')),
+        h('a', { href: '#/tools' }, t('home.seeAll')),
+      ),
+      chips,
+      list,
+      more,
+    ),
+  );
+  paintList();
+}
+
 function renderHome() {
+  app.classList.add('is-home');
   document.title = t('home.title', { app: APP_NAME });
+  if (mobileMQ.matches) {
+    renderMobileHome();
+    return;
+  }
   const grid = h('div', { class: 'tgrid home-grid' });
   const paintGrid = () => {
     clear(grid);
@@ -380,7 +492,7 @@ function renderHome() {
   paintGrid();
 
   pageWrap.append(
-    orbitHero(),
+    sphereHero(),
     h(
       'section',
       { class: 'home-lead' },
@@ -406,8 +518,12 @@ function buildAboutSection(): HTMLElement {
     h(
       'div',
       { class: 'about-head' },
-      h('h2', { id: 'about-heading' }, t('about.heading')),
-      h('p', { class: 'about-intro muted' }, t('about.intro', { n: formatNumber(tools.length) })),
+      h('h2', { id: 'about-heading' }, tx('about.heading', 'Why Pocketkit')),
+      h(
+        'p',
+        { class: 'about-intro muted' },
+        tx('about.intro', `${formatNumber(tools.length)} browser-based tools for PDFs, images, text, data, developers, business and security. Files are processed on your device instead of being uploaded to a server.`, { n: formatNumber(tools.length) }),
+      ),
     ),
     h(
       'div',
@@ -1690,6 +1806,7 @@ function route(keepScroll = false) {
   }
 
   clear(pageWrap);
+  app.classList.remove('is-home');
   closeMobileMore(false);
   closeLangModal(false);
   closeSearchModal(false);
@@ -1780,6 +1897,10 @@ async function boot() {
   });
 
   window.addEventListener('hashchange', () => route());
+  // Switch between the phone and laptop home page when the window crosses the breakpoint.
+  mobileMQ.addEventListener('change', () => {
+    if (app.classList.contains('is-home')) route();
+  });
   window.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') {
       if (mobileMoreOpen) closeMobileMore(true);

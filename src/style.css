@@ -5852,3 +5852,682 @@ textarea.code,
     display: none
   }
 }
+
+/* ===== Home: no sidebar, rings fit fully on screen ===== */
+.orbit-hero {
+  --H: calc(100svh - 56px);
+  --S: min(var(--H), 96vw);
+  min-height: var(--H);
+  height: var(--H)
+}
+
+.orbit-rings .r1 {
+  width: calc(var(--S) * .68);
+  height: calc(var(--S) * .68)
+}
+
+.orbit-rings .r2 {
+  width: calc(var(--S) * .86);
+  height: calc(var(--S) * .86)
+}
+
+.orbit-rings .r3 {
+  width: calc(var(--S) * .97);
+  height: calc(var(--S) * .97)
+}
+
+.orbit-rings .r4 {
+  display: none
+}
+
+.orbit-bubble {
+  --r: calc(var(--S) * var(--k))
+}
+
+.orbit-bubble.far,
+.orbit-bubble.xfar {
+  display: flex
+}
+
+.orbit-copy {
+  max-width: 500px
+}
+
+.orbit-copy h1 {
+  font-size: clamp(2.1rem, 3.3vw, 3.1rem)
+}
+
+@media(min-height:1000px) {
+  .orbit-copy {
+    max-width: 540px
+  }
+}
+
+@media(max-height:760px) {
+  .orbit-copy p {
+    display: none
+  }
+
+  .orbit-copy h1 {
+    margin-bottom: 12px
+  }
+}
+
+@media(max-width:840px) {
+  .orbit-hero {
+    --H: calc(100svh - 150px)
+  }
+
+  .orbit-bubble:nth-of-type(n+4) {
+    display: none
+  }
+}
+
+/* Home: sidebar becomes a slide-over panel opened from the menu button */
+.app.is-home:not(.is-welcome) {
+  grid-template-columns: minmax(0, 1fr)
+}
+
+.app.is-home .sidebar {
+  display: flex !important;
+  position: fixed;
+  inset: 0 auto 0 0;
+  z-index: 60;
+  width: 290px;
+  max-width: 86vw;
+  height: 100%;
+  box-shadow: 6px 0 24px rgba(20, 17, 12, .18);
+  transform-origin: 34px 34px;
+  transform: scale(.05, .03);
+  clip-path: polygon(0 0, 100% 0, 62% 100%, 38% 100%);
+  opacity: 0;
+  visibility: hidden;
+  border-radius: 0 18px 18px 0;
+  transition: transform .5s cubic-bezier(.32, .72, 0, 1), clip-path .5s cubic-bezier(.32, .72, 0, 1), opacity .3s ease, visibility 0s .5s
+}
+
+.app.is-home .sidebar.is-open {
+  transform: none;
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%);
+  opacity: 1;
+  visibility: visible;
+  transition: transform .5s cubic-bezier(.32, .72, 0, 1), clip-path .5s cubic-bezier(.32, .72, 0, 1), opacity .3s ease, visibility 0s
+}
+
+@keyframes pk-fade {
+  from {
+    opacity: 0
+  }
+}
+
+.app.is-home .nav-backdrop:not([hidden]) {
+  animation: pk-fade .3s ease
+}
+
+@media(prefers-reduced-motion:reduce) {
+
+  .app.is-home .sidebar,
+  .app.is-home .sidebar.is-open {
+    transition: opacity .15s, visibility 0s;
+    transform: none;
+    clip-path: none
+  }
+}
+
+.app.is-home .menu-btn,
+.app.is-home .sb-close {
+  display: inline-flex !important
+}
+
+.app.is-home .nav-backdrop {
+  display: none !important
+}
+
+.app.is-home .nav-backdrop:not([hidden]) {
+  display: block !important;
+  position: fixed;
+  inset: 0;
+  z-index: 55;
+  background: rgba(20, 17, 12, .35)
+}
+
+/* ===== Hero polish: brand, yellow mark, chips, scroll cue ===== */
+/* Desktop only: on mobile the real .topbar-brand is shown, so the crumb brand would duplicate it */
+@media (min-width: 840px) {
+  .app.is-home .topbar-crumb {
+    display: flex !important;
+    align-items: center;
+    gap: 10px;
+    font-size: 0
+  }
+
+  .app.is-home .topbar-crumb::before {
+    content: "P";
+    width: 34px;
+    height: 34px;
+    border-radius: 10px;
+    background: #ffd84d;
+    border: 2px solid #14110c;
+    display: grid;
+    place-items: center;
+    font-size: 1.1rem;
+    font-weight: 800;
+    color: #14110c
+  }
+
+  .app.is-home .topbar-crumb::after {
+    content: "Pocketkit";
+    font-size: 1.1rem;
+    font-weight: 800;
+    letter-spacing: -.02em;
+    color: var(--ink)
+  }
+}
+
+.orbit-copy mark {
+  background: #ffd84d;
+  color: #14110c;
+  border-radius: 12px;
+  padding: 0 10px;
+  display: inline-block;
+  margin-bottom: 2px
+}
+
+.orbit-copy h1 {
+  font-size: clamp(2rem, 2.9vw, 2.7rem)
+}
+
+.orbit-copy {
+  max-width: 440px
+}
+
+.orbit-copy p {
+  max-width: 380px
+}
+
+.orbit-scroll {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 14px;
+  background: none;
+  border: 0;
+  font: inherit;
+  font-size: .85rem;
+  font-weight: 600;
+  color: var(--muted);
+  cursor: pointer
+}
+
+.orbit-scroll svg {
+  width: 14px;
+  height: 14px;
+  transform: rotate(90deg)
+}
+
+.orbit-scroll:hover {
+  color: var(--ink)
+}
+
+.orbit-chip {
+  position: absolute;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: .9rem;
+  font-weight: 700;
+  background: var(--card);
+  border: 1px solid var(--orbit-line);
+  border-radius: 99px;
+  padding: 8px 16px;
+  box-shadow: 0 6px 16px rgba(20, 17, 12, .07);
+  color: var(--ink)
+}
+
+.orbit-chip svg {
+  width: 15px;
+  height: 15px;
+  color: #1f9d57
+}
+
+.orbit-chip.l1 {
+  left: max(24px, calc(50% - var(--S) * .5 - 210px));
+  top: 34%
+}
+
+.orbit-chip.l2 {
+  left: max(24px, calc(50% - var(--S) * .5 - 150px));
+  top: 62%
+}
+
+.orbit-chip.r1 {
+  right: max(24px, calc(50% - var(--S) * .5 - 190px));
+  top: 30%
+}
+
+.orbit-chip.r2 {
+  right: max(24px, calc(50% - var(--S) * .5 - 170px));
+  top: 66%
+}
+
+@media(max-width:1399px) {
+  .orbit-chip {
+    display: none
+  }
+}
+
+@media(prefers-reduced-motion:no-preference) {
+  .orbit-chip {
+    animation: orbit-float 7s ease-in-out infinite
+  }
+
+  .orbit-chip.l2,
+  .orbit-chip.r1 {
+    animation-delay: -3.5s
+  }
+}
+
+/* ===== Home lower sections: lighter, aligned ===== */
+.app.is-home {
+  --soft-line: rgba(20, 17, 12, .13)
+}
+
+:root[data-theme='dark'] .app.is-home {
+  --soft-line: rgba(255, 255, 255, .14)
+}
+
+.app.is-home .about-sec {
+  padding: 32px;
+  border: 1px solid var(--soft-line);
+  box-shadow: none;
+  border-radius: 20px;
+  background: var(--card)
+}
+
+.app.is-home .about-head {
+  margin-bottom: 18px;
+  max-width: 640px
+}
+
+.app.is-home .about-head h2 {
+  margin: 0 0 6px;
+  font-size: 1.5rem;
+  letter-spacing: -.03em;
+  font-weight: 800
+}
+
+.app.is-home .about-card {
+  border: 1px solid var(--soft-line);
+  box-shadow: none;
+  background: var(--bg);
+  border-radius: 14px
+}
+
+.app.is-home .foot {
+  max-width: 1280px;
+  margin: 32px auto 0;
+  border: 1px solid var(--soft-line);
+  box-shadow: none;
+  border-radius: 20px;
+  padding: 28px 32px
+}
+
+/* =====================================================================
+   MOBILE HOME (phones, < 840px). Built by renderMobileHome() in main.ts.
+   Keep phone-only home rules here so they never leak into the laptop page.
+   ===================================================================== */
+@media (max-width: 839px) {
+
+  /* The bottom nav + "More" sheet are the phone navigation, so no hamburger. */
+  .app.is-home .menu-btn {
+    display: none !important;
+  }
+}
+
+.mhome-intro h1 {
+  margin: 2px 0 8px;
+  font-size: clamp(1.9rem, 8.4vw, 2.4rem);
+  font-weight: 900;
+  line-height: 1.1;
+  letter-spacing: -0.03em;
+}
+
+.mhome-intro mark {
+  background: #ffd84d;
+  color: #14110c;
+  padding: 0 0.2em;
+  border-radius: 10px;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+
+.mhome-intro p {
+  margin: 0 0 14px;
+  color: var(--muted);
+  font-size: 0.95rem;
+  line-height: 1.4;
+}
+
+.mhome-search {
+  width: 100%;
+  height: 52px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 16px;
+  border: 2px solid var(--line);
+  border-radius: 16px;
+  background: var(--card);
+  color: var(--muted);
+  font: inherit;
+  font-weight: 700;
+  text-align: start;
+  box-shadow: var(--shadow);
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.mhome-search .ico svg {
+  width: 20px;
+  height: 20px;
+  color: var(--ink);
+}
+
+.mhome-trust {
+  display: flex;
+  gap: 6px;
+  margin: 12px -16px 0;
+  padding: 2px 16px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.mhome-trust::-webkit-scrollbar {
+  display: none;
+}
+
+.mhome-trust span {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border: 1.5px solid var(--hdr-border);
+  border-radius: 999px;
+  background: var(--card);
+  color: var(--muted);
+  font-size: 0.78rem;
+  font-weight: 800;
+}
+
+.mhome-trust .ico svg {
+  width: 13px;
+  height: 13px;
+  color: var(--good);
+}
+
+.mhome-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  margin: 22px 0 0;
+}
+
+.mhome-head h2 {
+  font-size: 1.15rem;
+}
+
+.mhome-head a {
+  color: var(--muted);
+  font-size: 0.9rem;
+  font-weight: 800;
+}
+
+.mhome-list {
+  margin-top: 2px;
+}
+
+.mhome-more {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  margin-top: 6px;
+  padding: 0.8rem 1rem;
+  border: 2px solid var(--line);
+  border-radius: 14px;
+  background: var(--btn-bg);
+  color: var(--btn-ink);
+  font-weight: 900;
+  box-shadow: var(--shadow);
+}
+
+/* =====================================================================
+   LAPTOP HERO (840px and up). Built by sphereHero() in main.ts.
+   Copy on the left, a sphere of tool icons on the right.
+   ===================================================================== */
+.shero {
+  --orbit-line: rgba(20, 17, 12, .13);
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: center;
+  gap: clamp(16px, 3vw, 48px);
+  min-height: min(640px, calc(100svh - 120px));
+  margin: 0 0 20px;
+  padding: clamp(24px, 4vw, 56px);
+  overflow: hidden;
+  isolation: isolate;
+  border: 1px solid var(--orbit-line);
+  border-radius: 22px;
+  background:
+    radial-gradient(circle at 12% 0%, rgba(255, 216, 77, .22), transparent 42%),
+    var(--card);
+}
+
+:root[data-theme='dark'] .shero {
+  --orbit-line: rgba(255, 255, 255, .14);
+}
+
+.shero-copy {
+  min-width: 0;
+}
+
+.shero-copy h1 {
+  margin: 0 0 14px;
+  font-size: clamp(2.4rem, 4.2vw, 3.8rem);
+  font-weight: 900;
+  line-height: 1.06;
+  letter-spacing: -0.03em;
+}
+
+.shero-copy mark {
+  display: inline-block;
+  padding: 0 0.2em;
+  border-radius: 12px;
+  background: #ffd84d;
+  color: #14110c;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+
+.shero-lead {
+  max-width: 46ch;
+  margin: 0 0 22px;
+  color: var(--muted);
+  font-size: clamp(1rem, 1.3vw, 1.12rem);
+  line-height: 1.5;
+}
+
+.shero-search {
+  width: 100%;
+  max-width: 480px;
+  height: 56px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 0 14px 0 18px;
+  border: 2px solid var(--line);
+  border-radius: 16px;
+  background: var(--card);
+  color: var(--muted);
+  font: inherit;
+  font-weight: 700;
+  text-align: start;
+  box-shadow: var(--shadow);
+  cursor: pointer;
+}
+
+.shero-search:hover {
+  border-color: var(--focus);
+}
+
+.shero-search .ico svg {
+  width: 20px;
+  height: 20px;
+  color: var(--ink);
+}
+
+.shero-search-text {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.shero-search kbd {
+  flex: none;
+  padding: 3px 8px;
+  border: 1.5px solid var(--hdr-border);
+  border-radius: 8px;
+  background: var(--hdr-bg);
+  color: var(--muted);
+  font: inherit;
+  font-size: .78rem;
+  font-weight: 800;
+}
+
+.shero-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 18px;
+}
+
+.shero-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 12px;
+  border: 1px solid var(--orbit-line);
+  border-radius: 999px;
+  background: var(--card);
+  color: var(--ink);
+  font-size: .85rem;
+  font-weight: 700;
+}
+
+.shero-chip .ico svg {
+  width: 14px;
+  height: 14px;
+  color: var(--good);
+}
+
+.shero-browse {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 18px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  font-size: .9rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.shero-browse:hover {
+  color: var(--ink);
+}
+
+.shero-browse .ico svg {
+  width: 15px;
+  height: 15px;
+}
+
+/* ----- the sphere ----- */
+.shero-sphere {
+  position: relative;
+  width: 100%;
+  max-width: 560px;
+  aspect-ratio: 1;
+  justify-self: center;
+}
+
+.shero-sphere::before {
+  content: '';
+  position: absolute;
+  inset: 5%;
+  z-index: -1;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle at 35% 35%, rgba(255, 216, 77, .42), transparent 58%),
+    radial-gradient(circle at 68% 66%, rgba(181, 225, 231, .55), transparent 60%),
+    radial-gradient(circle at 70% 30%, rgba(242, 197, 212, .45), transparent 55%);
+  filter: blur(10px);
+}
+
+:root[data-theme='dark'] .shero-sphere::before {
+  opacity: .5;
+}
+
+.sphere-ico {
+  position: absolute;
+  left: var(--x);
+  top: var(--y);
+  width: calc(var(--d) * 1%);
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+  border: 2px solid var(--line);
+  border-radius: 50%;
+  color: #202020;
+  opacity: var(--o);
+  box-shadow: 0 8px 18px rgba(20, 17, 12, .12);
+  transform: translate(-50%, -50%);
+  transition: transform .18s ease, opacity .18s ease, box-shadow .18s ease;
+}
+
+.sphere-ico .ico {
+  width: 100%;
+  height: 100%;
+}
+
+.sphere-ico .ico svg {
+  width: 46%;
+  height: 46%;
+}
+
+.sphere-ico:hover,
+.sphere-ico:focus-visible {
+  z-index: 5;
+  opacity: 1;
+  transform: translate(-50%, -50%) scale(1.14);
+  box-shadow: 0 12px 24px rgba(20, 17, 12, .2);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .sphere-ico {
+    animation: sphere-float 6s ease-in-out infinite;
+    animation-delay: calc(var(--i) * -0.7s);
+  }
+}
+
+@keyframes sphere-float {
+  50% {
+    translate: 0 -7px;
+  }
+}
