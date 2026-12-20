@@ -35,6 +35,8 @@ const nl: PartialLocaleDictionary = {
     'home.hi': 'Hallo, {name}',
     'home.hiThere': 'Hallo',
     'home.sub': 'Wat wil je vandaag doen?',
+    'hero.copy': 'Vereenvoudig je dagelijkse taken met krachtige online tools op één plek. Beheer pdf’s, bewerk afbeeldingen, converteer bestanden, werk met tekst en ontdek tools voor ontwikkelaars, bedrijven en beveiliging.',
+    'hero.copy2': 'Je hoeft niet meer tussen websites te wisselen. Krijg meer gedaan met snelle, gebruiksvriendelijke tools die je werk eenvoudiger en productiever maken.',
     'home.openTool': 'Tool openen',
     'home.quick': 'Snelle tools',
     'home.seeAll': 'Alles bekijken →',

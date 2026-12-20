@@ -35,6 +35,8 @@ const it: PartialLocaleDictionary = {
     'home.hi': 'Ciao, {name}',
     'home.hiThere': 'Ciao',
     'home.sub': 'Cosa vuoi fare oggi?',
+    'hero.copy': 'Semplifica le attività quotidiane con potenti strumenti online raccolti in un unico posto. Gestisci PDF, modifica immagini, converti file, lavora con il testo e scopri strumenti per sviluppatori, aziende e sicurezza.',
+    'hero.copy2': 'Non serve passare da un sito all’altro. Fai di più con strumenti veloci e facili da usare, pensati per semplificare il tuo flusso di lavoro e aumentare la produttività.',
     'home.openTool': 'Apri strumento',
     'home.quick': 'Strumenti rapidi',
     'home.seeAll': 'Vedi tutti →',

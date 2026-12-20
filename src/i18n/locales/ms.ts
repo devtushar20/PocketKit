@@ -35,6 +35,8 @@ const ms: PartialLocaleDictionary = {
     'home.hi': 'Hai, {name}',
     'home.hiThere': 'Hai',
     'home.sub': 'Apa yang anda mahu lakukan hari ini?',
+    'hero.copy': 'Permudahkan tugas harian dengan alat dalam talian yang berkuasa di satu tempat. Urus PDF, edit imej, tukar fail, olah teks serta gunakan alat untuk pembangun, perniagaan dan keselamatan.',
+    'hero.copy2': 'Tak perlu bertukar-tukar antara laman web. Selesaikan lebih banyak kerja dengan alat yang pantas dan mudah digunakan, direka untuk memudahkan aliran kerja serta meningkatkan produktiviti anda.',
     'home.openTool': 'Buka alat',
     'home.quick': 'Alatan pantas',
     'home.seeAll': 'Lihat semua →',

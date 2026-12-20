@@ -35,6 +35,8 @@ const vi: PartialLocaleDictionary = {
     'home.hi': 'Xin chào, {name}',
     'home.hiThere': 'Xin chào',
     'home.sub': 'Hôm nay bạn muốn làm gì?',
+    'hero.copy': 'Đơn giản hóa công việc hằng ngày với các công cụ trực tuyến mạnh mẽ ở cùng một nơi. Quản lý PDF, chỉnh sửa hình ảnh, chuyển đổi tệp, xử lý văn bản và khám phá các tiện ích dành cho lập trình, kinh doanh và bảo mật.',
+    'hero.copy2': 'Không cần chuyển qua lại giữa nhiều trang web. Hoàn thành nhiều việc hơn với các công cụ nhanh, dễ dùng, giúp quy trình làm việc đơn giản và hiệu quả hơn.',
     'home.openTool': 'Mở công cụ',
     'home.quick': 'Công cụ nhanh',
     'home.seeAll': 'Xem tất cả →',

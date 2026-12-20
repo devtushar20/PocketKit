@@ -83,6 +83,8 @@ const fr: LocaleDictionary = {
 
     'home.title': '{app} : des outils gratuits dans votre navigateur',
     'home.sub': 'Que souhaitez-vous faire aujourd’hui ?',
+    'hero.copy': 'Simplifiez vos tâches quotidiennes grâce à de puissants outils en ligne réunis au même endroit. Gérez des PDF, retouchez des images, convertissez des fichiers, travaillez sur du texte et découvrez des outils pour les développeurs, les entreprises et la sécurité.',
+    'hero.copy2': 'Plus besoin de passer d’un site web à l’autre. Faites-en davantage avec des outils rapides et faciles à utiliser, conçus pour simplifier votre flux de travail et améliorer votre productivité.',
     'home.startLabel': 'UN BON POINT DE DÉPART',
     'home.openTool': 'Ouvrir l’outil',
     'home.quick': 'Outils rapides',

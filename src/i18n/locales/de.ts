@@ -83,6 +83,8 @@ const de: LocaleDictionary = {
 
     'home.title': '{app}: kostenlose Tools im Browser',
     'home.sub': 'Was möchtest du heute tun?',
+    'hero.copy': 'Erledige deine täglichen Aufgaben einfacher mit leistungsstarken Online-Tools an einem Ort. Verwalte PDFs, bearbeite Bilder, konvertiere Dateien, arbeite mit Text und entdecke Tools für Entwicklung, Business und Sicherheit.',
+    'hero.copy2': 'Du musst nicht mehr zwischen verschiedenen Websites wechseln. Erledige mehr mit schnellen, einfach zu bedienenden Tools, die deinen Arbeitsablauf vereinfachen und produktiver machen.',
     'home.startLabel': 'EIN GUTER STARTPUNKT',
     'home.openTool': 'Tool öffnen',
     'home.quick': 'Schnellzugriff',

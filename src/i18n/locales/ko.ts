@@ -35,6 +35,8 @@ const ko: PartialLocaleDictionary = {
     'home.hi': '안녕하세요, {name}님',
     'home.hiThere': '안녕하세요',
     'home.sub': '오늘 어떤 작업을 하시겠어요?',
+    'hero.copy': '강력한 온라인 도구를 한곳에서 사용해 일상 업무를 간편하게 처리하세요. PDF 관리, 이미지 편집, 파일 변환, 텍스트 작업은 물론 개발, 비즈니스, 보안 도구도 이용할 수 있습니다.',
+    'hero.copy2': '여러 웹사이트를 오갈 필요가 없습니다. 빠르고 사용하기 쉬운 도구로 더 많은 일을 하고 작업 흐름을 간소화해 생산성을 높이세요.',
     'home.openTool': '도구 열기',
     'home.quick': '빠른 도구',
     'home.seeAll': '모두 보기 →',

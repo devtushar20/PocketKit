@@ -83,6 +83,8 @@ const zhCN: LocaleDictionary = {
 
     'home.title': '{app}：在浏览器中运行的免费工具',
     'home.sub': '今天想做些什么？',
+    'hero.copy': '使用一站式强大在线工具，轻松处理日常事务。管理 PDF、编辑图片、转换文件、处理文本，并使用开发、商务和安全工具。',
+    'hero.copy2': '无需在多个网站之间切换。使用快速、易用的工具完成更多工作，让流程更简单、效率更高。',
     'home.startLabel': '推荐起点',
     'home.openTool': '打开工具',
     'home.quick': '快捷工具',

@@ -35,6 +35,8 @@ const nb: PartialLocaleDictionary = {
     'home.hi': 'Hei, {name}',
     'home.hiThere': 'Hei',
     'home.sub': 'Hva vil du gjøre i dag?',
+    'hero.copy': 'Gjør de daglige oppgavene enklere med kraftige nettverktøy samlet på ett sted. Administrer PDF-filer, rediger bilder, konverter filer, jobb med tekst og utforsk verktøy for utvikling, bedrifter og sikkerhet.',
+    'hero.copy2': 'Du trenger ikke å bytte mellom flere nettsteder. Få gjort mer med raske og brukervennlige verktøy som forenkler arbeidsflyten og øker produktiviteten.',
     'home.openTool': 'Åpne verktøy',
     'home.quick': 'Hurtigverktøy',
     'home.seeAll': 'Se alle →',

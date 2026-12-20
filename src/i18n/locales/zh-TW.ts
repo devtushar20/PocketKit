@@ -35,6 +35,8 @@ const zhTW: PartialLocaleDictionary = {
     'home.hi': '你好，{name}',
     'home.hiThere': '你好',
     'home.sub': '今天想處理什麼？',
+    'hero.copy': '使用一站式強大線上工具，輕鬆處理日常事務。管理 PDF、編輯圖片、轉換檔案、處理文字，並使用開發、商務和安全工具。',
+    'hero.copy2': '無需在多個網站之間切換。使用快速、易用的工具完成更多工作，讓流程更簡單、效率更高。',
     'home.openTool': '開啟工具',
     'home.quick': '常用工具',
     'home.seeAll': '查看全部 →',

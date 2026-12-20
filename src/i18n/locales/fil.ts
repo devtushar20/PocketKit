@@ -35,6 +35,8 @@ const fil: PartialLocaleDictionary = {
     'home.hi': 'Kumusta, {name}',
     'home.hiThere': 'Kumusta',
     'home.sub': 'Ano ang gusto mong gawin ngayon?',
+    'hero.copy': 'Pasimplehin ang pang-araw-araw mong gawain gamit ang makapangyarihang online tools sa iisang lugar. Pamahalaan ang mga PDF, mag-edit ng larawan, mag-convert ng file, magtrabaho sa teksto, at gumamit ng mga tool para sa developer, negosyo, at seguridad.',
+    'hero.copy2': 'Hindi mo kailangang lumipat-lipat sa iba’t ibang website. Mas marami kang magagawa gamit ang mabilis at madaling gamitin na mga tool na nagpapasimple sa daloy ng trabaho at nagpapataas ng pagiging produktibo.',
     'home.openTool': 'Buksan ang tool',
     'home.quick': 'Mabilisang tool',
     'home.seeAll': 'Tingnan lahat →',

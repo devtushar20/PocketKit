@@ -90,6 +90,8 @@ const en: LocaleDictionary = {
     // Home
     'home.title': '{app}: free tools that run in your browser',
     'home.sub': 'What would you like to do today?',
+    'hero.copy': 'Simplify your daily tasks with powerful online tools in one place. Manage PDFs, edit images, convert files, work with text, and explore developer, business, and security utilities.',
+    'hero.copy2': 'No need to switch between multiple websites. Get more done with fast, easy-to-use tools designed to make your workflow simpler and more productive.',
     'home.startLabel': 'A GOOD PLACE TO START',
     'home.openTool': 'Open tool',
     'home.quick': 'Quick tools',

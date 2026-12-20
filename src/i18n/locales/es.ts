@@ -83,6 +83,8 @@ const es: LocaleDictionary = {
 
     'home.title': '{app}: herramientas gratuitas en tu navegador',
     'home.sub': '¿Qué te gustaría hacer hoy?',
+    'hero.copy': 'Simplifica tus tareas diarias con potentes herramientas en línea en un solo lugar. Administra PDF, edita imágenes, convierte archivos, trabaja con texto y explora utilidades para desarrollo, negocios y seguridad.',
+    'hero.copy2': 'No hace falta cambiar entre varios sitios web. Haz más con herramientas rápidas y fáciles de usar, diseñadas para simplificar tu flujo de trabajo y aumentar tu productividad.',
     'home.startLabel': 'UN BUEN LUGAR PARA EMPEZAR',
     'home.openTool': 'Abrir herramienta',
     'home.quick': 'Herramientas rápidas',

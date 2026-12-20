@@ -120,14 +120,7 @@ export function buildFooter(appName = 'Pocketkit'): HTMLElement {
 
   const resourceLinks: HTMLElement[] = [
     h('a', { class: 'foot-nav-link', href: '#/saved' }, t('footer.saved')),
-    h('a', { class: 'foot-nav-link', href: '#/support' }, t('footer.support')),
   ];
-  if (isValidHttpUrl(REPO_URL)) {
-    resourceLinks.push(h('a', { class: 'foot-nav-link', href: REPO_URL, target: '_blank', rel: 'noopener noreferrer' }, t('support.footerGithub')));
-  }
-  if (isValidHttpUrl(GITHUB_SPONSORS_URL)) {
-    resourceLinks.push(h('a', { class: 'foot-nav-link', href: GITHUB_SPONSORS_URL, target: '_blank', rel: 'noopener noreferrer' }, t('support.footerSponsors')));
-  }
   if (isConfiguredValue(CONTACT_EMAIL) && CONTACT_EMAIL.includes('@')) {
     resourceLinks.push(h('a', { class: 'foot-nav-link', href: `mailto:${CONTACT_EMAIL}` }, t('footer.contact')));
   }

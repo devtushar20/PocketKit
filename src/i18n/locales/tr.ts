@@ -35,6 +35,8 @@ const tr: PartialLocaleDictionary = {
     'home.hi': 'Merhaba, {name}',
     'home.hiThere': 'Merhaba',
     'home.sub': 'Bugün ne yapmak istersiniz?',
+    'hero.copy': 'Güçlü çevrimiçi araçları tek bir yerde kullanarak günlük işlerinizi kolaylaştırın. PDF’leri yönetin, görselleri düzenleyin, dosyaları dönüştürün, metinlerle çalışın; geliştirici, iş ve güvenlik araçlarını keşfedin.',
+    'hero.copy2': 'Birden fazla web sitesi arasında geçiş yapmanız gerekmez. İş akışınızı kolaylaştırmak ve verimliliğinizi artırmak için tasarlanmış hızlı, kullanımı kolay araçlarla daha fazlasını yapın.',
     'home.openTool': 'Aracı aç',
     'home.quick': 'Hızlı araçlar',
     'home.seeAll': 'Tümünü gör →',
