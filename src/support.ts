@@ -178,7 +178,6 @@ export function buildFooter(appName = 'Pocketkit'): HTMLElement {
         { class: 'foot-links' },
         h('a', { class: 'foot-link', href: '#/privacy' }, t('footer.privacy')),
         h('a', { class: 'foot-link', href: '#/terms' }, t('footer.terms')),
-        matchaButton({ variant: 'link', href: isValidHttpUrl(GITHUB_SPONSORS_URL) ? GITHUB_SPONSORS_URL : '#/support', external: true }),
       ),
     ),
   );

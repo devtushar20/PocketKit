@@ -2,7 +2,7 @@ import './style.css';
 import { injectSpeedInsights } from '@vercel/speed-insights';
 import { tools, getTool } from './registry';
 import type { Tool, Category } from './types';
-import { clear, formatBytes, h, setPendingFiles } from './ui';
+import { brandLogo, clear, formatBytes, h, setPendingFiles } from './ui';
 import { initPrivacyMeter, type Meter } from './privacy';
 import { icon, toolIcon } from './icons';
 import {
@@ -82,13 +82,13 @@ const CURATED_QUICK_NAMES = [
   'Word Counter',
 ];
 const SIDEBAR_CATEGORIES: { cat: DisplayCategory; slug: string; color: string }[] = [
-  { cat: 'PDF', slug: 'pdf', color: '#ef4444' },
-  { cat: 'Images & Media', slug: 'images-media', color: '#3b82f6' },
-  { cat: 'Developer', slug: 'developer', color: '#8b5cf6' },
-  { cat: 'Data', slug: 'data', color: '#22c55e' },
-  { cat: 'Text', slug: 'text', color: '#eab308' },
-  { cat: 'Business', slug: 'business', color: '#ec4899' },
-  { cat: 'Security', slug: 'security', color: '#06b6d4' },
+  { cat: 'PDF', slug: 'pdf', color: '#5680e9' },
+  { cat: 'Images & Media', slug: 'images-media', color: '#5ab9ea' },
+  { cat: 'Developer', slug: 'developer', color: '#8860d0' },
+  { cat: 'Data', slug: 'data', color: '#84ceeb' },
+  { cat: 'Text', slug: 'text', color: '#9aa6d6' },
+  { cat: 'Business', slug: 'business', color: '#b07be0' },
+  { cat: 'Security', slug: 'security', color: '#3a62cc' },
 ];
 const CATEGORY_SLUG_MAP: Record<string, DisplayCategory> = Object.fromEntries(
   SIDEBAR_CATEGORIES.map((c) => [c.slug, c.cat]),
@@ -312,182 +312,80 @@ function tx(key: string, fallback: string, vars?: Record<string, string | number
   return !v || v === key ? fallback : v;
 }
 
-/* ---------- Laptop hero: copy on the left, a sphere of tool icons on the right ---------- */
-
-// Most popular first: the front-most spots on the sphere go to the first tools in this list.
-const SPHERE_IDS = [
-  'pdf-merge', 'image-compress', 'json-studio', 'password-generator', 'qr-generator', 'pdf-split',
-  'image-resize', 'word-counter', 'base64', 'pdf-to-jpg', 'image-convert', 'hash-generator',
-  'regex-tester', 'color-converter', 'pdf-protect', 'text-diff', 'uuid-generator', 'emi-calculator',
-  'background-remover', 'jwt-decoder', 'case-converter', 'timer-stopwatch', 'pdf-sign', 'unit-converter',
-  'sql-formatter', 'gif-maker', 'invoice-generator', 'cron-builder',
+const HERO_BUBBLES: [string, number, number, boolean?][] = [
+  // [tool id, x %, y % (bubble centre inside the cloud), larger bubble]
+  ['password-generator', 56, 3.8],
+  ['regex-tester', 24, 14.8],
+  ['base64-to-image', 15.7, 34.9],
+  ['json-studio', 44.6, 35.8, true],
+  ['image-resize', 70.4, 24.5, true],
+  ['image-convert', 91.2, 31.8],
+  ['pdf-protect', 26.7, 53.2, true],
+  ['image-compress', 67.2, 49.6, true],
+  ['word-counter', 93.6, 52.6, true],
+  ['pdf-merge', 51.7, 69.3, true],
+  ['image-color-picker', 9.6, 73.5],
+  ['pdf-split', 34.4, 82.8, true],
+  ['qr-generator', 79, 69.1, true],
+  ['base64', 55, 94.9, true],
+  ['hash-generator', 75.1, 89.5],
 ];
 
-/** Icons sit inside a square box. The sphere's radius is this share (in %) of the box width. */
-const SPHERE_R = 41;
-
-interface SpherePoint {
-  u: number; // -1..1 across the sphere
-  v: number; // -1..1 down the sphere
-  depth: number; // 0 = back, 1 = front
-  d: number; // icon diameter as % of the box width
-}
-
-/** Evenly spread points over a sphere, keep the front half, and drop any that would overlap. */
-function spherePoints(): SpherePoint[] {
-  const count = 46;
-  const tilt = 0.42;
-  const golden = Math.PI * (3 - Math.sqrt(5));
-  const raw: SpherePoint[] = [];
-  for (let i = 0; i < count; i++) {
-    const y = 1 - (2 * (i + 0.5)) / count;
-    const ring = Math.sqrt(1 - y * y);
-    const a = i * golden;
-    const x = Math.cos(a) * ring;
-    const z0 = Math.sin(a) * ring;
-    const y2 = y * Math.cos(tilt) - z0 * Math.sin(tilt);
-    const z = y * Math.sin(tilt) + z0 * Math.cos(tilt);
-    if (z < -0.2) continue;
-    const depth = (z + 1) / 2;
-    raw.push({ u: x, v: -y2, depth, d: 9 + 5.5 * depth });
-  }
-  raw.sort((a, b) => b.depth - a.depth);
-  const kept: SpherePoint[] = [];
-  for (const p of raw) {
-    const clash = kept.some((q) => Math.hypot(p.u - q.u, p.v - q.v) * SPHERE_R < ((p.d + q.d) / 2) * 1.15);
-    if (!clash) kept.push(p);
-  }
-  return kept;
-}
-
-function sphereHero(): HTMLElement {
+function splitHero(): HTMLElement {
   const n = formatNumber(tools.length);
-  const shortcut = /Mac|iPhone|iPad/.test(navigator.userAgent) ? '⌘ K' : 'Ctrl K';
-  const searchBtn = h(
-    'button',
-    { class: 'shero-search', type: 'button', onClick: () => openSearchModal(searchBtn) },
-    icon('search'),
-    h('span', { class: 'shero-search-text' }, tx('mhome.search', `Search ${n} tools`, { n })),
-    h('kbd', {}, shortcut),
-  );
-
-  const picks = SPHERE_IDS.map((id) => getTool(id)).filter((x): x is Tool => !!x);
-  const bubbles = spherePoints()
-    .slice(0, picks.length)
-    .map((p, i) => {
-      const tool = picks[i];
-      const name = tTool(tool).name;
-      const vars = [
-        `--x:${(50 + p.u * SPHERE_R).toFixed(2)}%`,
-        `--y:${(50 + p.v * SPHERE_R).toFixed(2)}%`,
-        `--d:${p.d.toFixed(2)}`,
-        `--o:${(0.55 + 0.45 * p.depth).toFixed(2)}`,
-        `--i:${i}`,
-      ].join(';');
-      return h(
-        'a',
-        { class: `sphere-ico ${TINT[displayCategory(tool.category)]}`, href: `#/tool/${tool.id}`, 'aria-label': name, 'data-name': name, style: vars },
-        toolIcon(tool.id),
-      );
-    });
-
-  const chips = ([
-    tx('hero.chip1', `${n} free tools`, { n }),
-    tx('hero.chip2', 'Works offline'),
-    tx('hero.chip3', 'No sign-up'),
-    tx('hero.chip4', 'No tracking'),
-  ] as string[]).map((text) => h('span', { class: 'shero-chip' }, icon('check'), text));
-
+  const checks = [
+    tx('hero.check1', `${n} free tools`, { n }),
+    tx('hero.check2', 'Works offline'),
+    tx('hero.check3', 'No sign-up'),
+    tx('hero.check4', 'No tracking'),
+  ];
+  const bubbles = HERO_BUBBLES.map(([id, x, y, big], i) => {
+    const tool = tools.find((item) => item.id === id);
+    if (!tool) return null;
+    const name = tTool(tool).name;
+    return h(
+      'a',
+      {
+        class: `hero-bubble ${TINT[displayCategory(tool.category)]}${big ? ' big' : ''}`,
+        href: `#/tool/${tool.id}`,
+        style: `--x:${x}%;--y:${y}%;--float-dur:${(4.2 + (i % 5) * 0.55).toFixed(2)}s;--float-delay:${(-i * 0.65).toFixed(2)}s`,
+        'data-label': name,
+        'aria-label': name,
+      },
+      toolIcon(tool.id),
+    );
+  });
   return h(
     'section',
-    { class: 'shero', 'aria-label': t('home.title', { app: APP_NAME }) },
+    { class: 'split-hero', 'aria-label': t('home.title', { app: APP_NAME }) },
     h(
       'div',
-      { class: 'shero-copy' },
-      h('p', { class: 'shero-tag' }, tx('hero.tag', 'Explore. Create. Convert. Secure. Automate.')),
-      h('h1', {}, tx('hero.titleMark', 'One Platform.'), h('br'), tx('hero.titleRest', 'All the Tools You Need.')),
-      h('p', { class: 'shero-lead' }, tx('hero.copy', 'Simplify your daily tasks with powerful online tools in one place. Manage PDFs, edit images, convert files, work with text, and explore developer, business, and security utilities.')),
-      h('p', { class: 'shero-lead' }, tx('hero.copy2', 'No need to switch between multiple websites. Get more done with fast, easy-to-use tools designed to make your workflow simpler and more productive.')),
+      { class: 'hero-text' },
+      h('p', { class: 'hero-kicker' }, tx('hero.kicker', 'Explore. Create. Convert. Secure. Automate.')),
+      h('h1', {}, h('span', {}, tx('hero.title', 'One Platform.')), ' ', h('span', { class: 'hero-accent' }, tx('hero.title2', 'All the Tools You Need.'))),
       h(
-        'div',
-        { class: 'shero-actions' },
-        searchBtn,
-        h(
-          'button',
-          {
-            class: 'shero-browse',
-            type: 'button',
-            onClick: () => document.querySelector('.home-lead')?.scrollIntoView({ behavior: 'smooth', block: 'start' }),
-          },
-          tx('hero.browse', 'Browse all tools'),
-          icon('chevronDown'),
+        'p',
+        {},
+        tx(
+          'hero.copy',
+          'Simplify your daily tasks with powerful online tools in one place. Manage PDFs, edit images, convert files, work with text, and explore developer, business, and security utilities.',
         ),
       ),
-      h('div', { class: 'shero-chips' }, ...chips),
+      h('p', {}, tx('hero.copy2', 'No need to switch between multiple websites. Get more done with fast, easy-to-use tools designed to make your workflow simpler and more productive.')),
+      h('ul', { class: 'hero-checks' }, ...checks.map((label) => h('li', {}, icon('check'), label))),
     ),
-    h('div', { class: 'shero-sphere' }, ...bubbles),
-  );
-}
-
-/** Phones get their own, tool-first home page. Laptops keep the orbit hero below. */
-const mobileMQ = window.matchMedia('(max-width: 839px)');
-
-function renderMobileHome() {
-  const n = formatNumber(tools.length);
-  const list = h('div', { class: 'mhome-list' });
-  const more = h('a', { class: 'mhome-more', href: '#/tools' }, tx('mhome.all', `See all ${n} tools`, { n }), icon('chevron'));
-  const paintList = () => {
-    clear(list);
-    const items = activeCategory === 'All' ? curateQuickTools() : tools.filter((item) => displayCategory(item.category) === activeCategory);
-    list.append(...items.map((item) => toolRow(item, paintList)));
-    more.hidden = activeCategory !== 'All';
-  };
-  const chips = buildCategoryChips(paintList);
-  const searchBtn = h(
-    'button',
-    { class: 'mhome-search', type: 'button', onClick: () => openSearchModal(searchBtn) },
-    icon('search'),
-    h('span', {}, tx('mhome.search', `Search ${n} tools`, { n })),
-  );
-  const trust = ([
-    tx('hero.chip2', 'Works offline'),
-    tx('hero.chip3', 'No sign-up'),
-    tx('hero.chip4', 'No tracking'),
-  ] as string[]).map((text) => h('span', {}, icon('check'), text));
-
-  pageWrap.append(
     h(
-      'section',
-      { class: 'mhome' },
-      h(
-        'div',
-        { class: 'mhome-intro' },
-        h('h1', {}, tx('hero.titleMark', 'One Platform.'), h('br'), tx('hero.titleRest', 'All the Tools You Need.')),
-        h('p', {}, tx('mhome.copy', 'Everything runs in your browser, so your files never get uploaded.')),
-      ),
-      searchBtn,
-      h('div', { class: 'mhome-trust' }, ...trust),
-      h(
-        'div',
-        { class: 'mhome-head' },
-        h('h2', {}, tx('mhome.quick', 'Quick start')),
-        h('a', { href: '#/tools' }, t('home.seeAll')),
-      ),
-      chips,
-      list,
-      more,
+      'div',
+      { class: 'hero-cloud' },
+      h('div', { class: 'hero-glow', 'aria-hidden': 'true' }),
+      h('div', { class: 'hero-ring', 'aria-hidden': 'true' }),
+      ...bubbles,
     ),
   );
-  paintList();
 }
 
 function renderHome() {
-  app.classList.add('is-home');
   document.title = t('home.title', { app: APP_NAME });
-  if (mobileMQ.matches) {
-    renderMobileHome();
-    return;
-  }
   const grid = h('div', { class: 'tgrid home-grid' });
   const paintGrid = () => {
     clear(grid);
@@ -498,10 +396,10 @@ function renderHome() {
   paintGrid();
 
   pageWrap.append(
-    sphereHero(),
+    splitHero(),
     h(
       'section',
-      { class: 'home-lead' },
+      { class: 'home-lead', id: 'home-tools' },
       h('h2', {}, tx('home.lead', `${formatNumber(tools.length)} tools, one private place.`, { n: formatNumber(tools.length) })),
       h('a', { href: '#/tools' }, t('home.seeAll')),
     ),
@@ -524,11 +422,15 @@ function buildAboutSection(): HTMLElement {
     h(
       'div',
       { class: 'about-head' },
-      h('h2', { id: 'about-heading' }, tx('about.heading', 'Why Pocketkit')),
+      h('h2', { id: 'about-heading' }, tx('about.heading', `Why ${APP_NAME}`)),
       h(
         'p',
         { class: 'about-intro muted' },
-        tx('about.intro', `${formatNumber(tools.length)} browser-based tools for PDFs, images, text, data, developers, business and security. Files are processed on your device instead of being uploaded to a server.`, { n: formatNumber(tools.length) }),
+        tx(
+          'about.intro',
+          `${formatNumber(tools.length)} browser-based tools for PDFs, images, text, data, developers, business and security. Files are processed on your device instead of being uploaded to a server.`,
+          { n: formatNumber(tools.length) },
+        ),
       ),
     ),
     h(
@@ -888,7 +790,7 @@ const langModalList = h('div', { class: 'search-results lang-results', role: 'li
 function applyTheme(next: Theme, persist = true) {
   theme = next;
   document.documentElement.dataset.theme = next;
-  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', next === 'dark' ? '#1c1b19' : '#f3f0ea');
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', next === 'dark' ? '#1c2248' : '#eef2fb');
   if (persist) save(THEME_KEY, next);
   const btn = topbar.querySelector<HTMLButtonElement>('.theme-btn');
   if (btn) {
@@ -1504,7 +1406,7 @@ function buildTopbar() {
       'div',
       { class: 'topbar-left' },
       menuBtn,
-      h('a', { class: 'topbar-brand', href: '#/' }, h('span', { class: 'brand-mark' }, 'P'), h('span', {}, APP_NAME)),
+      h('a', { class: 'topbar-brand', href: '#/' }, h('span', { class: 'brand-mark brand-logo' }, brandLogo('brand-logo-img')), h('span', {}, APP_NAME)),
       h('span', { class: 'topbar-crumb' }, t('nav.home')),
     ),
     h('div', { class: 'topbar-actions' }, uploadInput, uploadBtn, langBtn, searchBtn, themeBtn),
@@ -1693,7 +1595,7 @@ function buildNav() {
     h(
       'div',
       { class: 'sb-brand-row' },
-      h('a', { class: 'nav-brand', href: '#/' }, h('span', { class: 'brand-mark nav-brand-mark' }, 'P'), h('span', {}, APP_NAME)),
+      h('a', { class: 'nav-brand', href: '#/' }, h('span', { class: 'brand-mark nav-brand-mark brand-logo' }, brandLogo('brand-logo-img')), h('span', {}, APP_NAME)),
       closeBtn,
     ),
   );
@@ -1812,7 +1714,6 @@ function route(keepScroll = false) {
   }
 
   clear(pageWrap);
-  app.classList.remove('is-home');
   closeMobileMore(false);
   closeLangModal(false);
   closeSearchModal(false);
@@ -1903,10 +1804,6 @@ async function boot() {
   });
 
   window.addEventListener('hashchange', () => route());
-  // Switch between the phone and laptop home page when the window crosses the breakpoint.
-  mobileMQ.addEventListener('change', () => {
-    if (app.classList.contains('is-home')) route();
-  });
   window.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') {
       if (mobileMoreOpen) closeMobileMore(true);
